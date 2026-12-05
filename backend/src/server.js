@@ -1,0 +1,109 @@
+import dotenv from 'dotenv';
+import express from 'express';
+import helmet from 'helmet';
+import cors from 'cors';
+import cookieParser from 'cookie-parser';
+import { connectDatabase } from './config/database.js';
+import authRoutes from './routes/authRoutes.js';
+import clientRoutes from './routes/clientRoutes.js';
+import documentRoutes from './routes/documentRoutes.js';
+import activityRoutes from './routes/activityRoutes.js';
+
+dotenv.config({ path: new URL('../.env', import.meta.url) });
+
+const app = express();
+const PORT = process.env.PORT || 5005;
+const ALLOWED_ORIGINS = (process.env.CLIENT_URL || 'http://localhost:5173')
+  .split(',')
+  .map((o) => o.trim())
+  .filter(Boolean);
+
+if (process.env.NODE_ENV === 'production') {
+  app.set('trust proxy', 1);
+}
+
+app.use(helmet());
+app.use(
+  cors({
+    origin(origin, callback) {
+      if (!origin || ALLOWED_ORIGINS.includes(origin)) {
+        return callback(null, true);
+      }
+      return callback(new Error('Not allowed by CORS'));
+    },
+    credentials: true,
+    methods: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS'],
+    allowedHeaders: ['Content-Type', 'X-CSRF-Token'],
+  })
+);
+app.use(express.json({ limit: '100kb' }));
+app.use(cookieParser());
+
+app.get('/api/health', (_req, res) => {
+  res.json({
+    success: true,
+    service: 'taxora-backend',
+    status: 'ok',
+  });
+});
+
+app.use('/api/auth', authRoutes);
+app.use('/api/clients', clientRoutes);
+app.use('/api/documents', documentRoutes);
+app.use('/api/activity-logs', activityRoutes);
+
+// 404 handler
+app.use((_req, res) => {
+  res.status(404).json({
+    success: false,
+    message: 'API endpoint not found.',
+  });
+});
+
+// Central error handler
+app.use((err, req, res, _next) => {
+  const statusCode = err.statusCode || err.$metadata?.httpStatusCode || 500;
+  const message =
+    statusCode === 500 && process.env.NODE_ENV === 'production'
+      ? 'Internal server error.'
+      : err.message || 'Internal server error.';
+
+  if (statusCode >= 500) {
+    console.error('[Server Error]', {
+      method: req.method,
+      path: req.originalUrl,
+      statusCode,
+      name: err.name,
+      code: err.code || err.Code,
+      message: err.message,
+    });
+  }
+
+  res.status(statusCode).json({
+    success: false,
+    message,
+    ...(err.code ? { code: err.code } : {}),
+  });
+});
+
+process.on('unhandledRejection', (reason) => {
+  console.error('[Unhandled Rejection]', reason?.message || reason);
+});
+
+process.on('uncaughtException', (err) => {
+  console.error('[Uncaught Exception]', err?.message || err);
+});
+
+async function startServer() {
+  try {
+    await connectDatabase();
+    app.listen(PORT, () => {
+      console.log(`Taxora Backend running on http://localhost:${PORT}`);
+    });
+  } catch (error) {
+    console.error('Startup failed:', error.message);
+    process.exit(1);
+  }
+}
+
+startServer();
