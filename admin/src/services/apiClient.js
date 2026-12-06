@@ -9,6 +9,36 @@ function getCookieValue(name) {
 }
 
 const MUTATING_METHODS = new Set(['post', 'put', 'patch', 'delete']);
+const CSRF_STORAGE_KEY = 'taxora_csrf_token';
+let memoryCsrfToken = null;
+
+function getStoredCsrfToken() {
+  if (memoryCsrfToken) return memoryCsrfToken;
+  if (typeof window !== 'undefined') {
+    try {
+      const stored = window.sessionStorage.getItem(CSRF_STORAGE_KEY);
+      if (stored) {
+        memoryCsrfToken = stored;
+        return stored;
+      }
+    } catch {
+      // Ignore storage access errors
+    }
+  }
+  return null;
+}
+
+function setStoredCsrfToken(token) {
+  if (!token) return;
+  memoryCsrfToken = token;
+  if (typeof window !== 'undefined') {
+    try {
+      window.sessionStorage.setItem(CSRF_STORAGE_KEY, token);
+    } catch {
+      // Ignore storage access errors
+    }
+  }
+}
 
 function resolveApiBaseUrl() {
   const raw = (
@@ -31,10 +61,23 @@ export const apiClient = axios.create({
 });
 
 apiClient.interceptors.request.use(
-  (config) => {
+  async (config) => {
     const method = (config.method || 'get').toLowerCase();
     if (MUTATING_METHODS.has(method)) {
-      const csrfToken = getCookieValue('taxora_csrf');
+      let csrfToken = getCookieValue('taxora_csrf') || getStoredCsrfToken();
+      if (!csrfToken && !String(config.url || '').includes('/auth/csrf-token')) {
+        try {
+          const res = await axios.get(`${resolveApiBaseUrl()}/auth/csrf-token`, {
+            withCredentials: true,
+          });
+          if (res?.data?.csrfToken) {
+            csrfToken = res.data.csrfToken;
+            setStoredCsrfToken(csrfToken);
+          }
+        } catch {
+          // Let request proceed and surface backend error if needed
+        }
+      }
       if (csrfToken) {
         config.headers['X-CSRF-Token'] = csrfToken;
       }
@@ -51,7 +94,12 @@ export function setUnauthorizedHandler(callback) {
 }
 
 apiClient.interceptors.response.use(
-  (response) => response.data,
+  (response) => {
+    if (response?.data?.csrfToken) {
+      setStoredCsrfToken(response.data.csrfToken);
+    }
+    return response.data;
+  },
   (error) => {
     const status = error?.response?.status;
     const message =

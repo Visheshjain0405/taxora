@@ -4,7 +4,7 @@ export const AUTH_COOKIE_NAME = 'taxora_token';
 export const CSRF_COOKIE_NAME = 'taxora_csrf';
 
 function getCookieBaseOptions() {
-  const isProd = process.env.NODE_ENV === 'production';
+  const isProd = process.env.NODE_ENV === 'production' || Boolean(process.env.RENDER);
   return {
     secure: isProd,
     sameSite: isProd ? 'none' : 'lax',

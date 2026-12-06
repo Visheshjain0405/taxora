@@ -18,7 +18,7 @@ dotenv.config({ path: new URL('../.env', import.meta.url) });
 const app = express();
 const PORT = process.env.PORT || 5005;
 
-if (process.env.NODE_ENV === 'production') {
+if (process.env.NODE_ENV === 'production' || Boolean(process.env.RENDER)) {
   app.set('trust proxy', 1);
 }
 
