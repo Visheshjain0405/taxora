@@ -10,8 +10,19 @@ function getCookieValue(name) {
 
 const MUTATING_METHODS = new Set(['post', 'put', 'patch', 'delete']);
 
+function resolveApiBaseUrl() {
+  const raw = (
+    import.meta.env.Backend_URL ||
+    import.meta.env.VITE_API_URL ||
+    'http://localhost:5005/api'
+  )
+    .trim()
+    .replace(/\/+$/, '');
+  return raw.endsWith('/api') ? raw : `${raw}/api`;
+}
+
 export const apiClient = axios.create({
-  baseURL: import.meta.env.VITE_API_URL || 'http://localhost:5005/api',
+  baseURL: resolveApiBaseUrl(),
   timeout: 15000,
   withCredentials: true,
   headers: {
