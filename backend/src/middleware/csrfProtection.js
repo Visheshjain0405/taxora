@@ -1,4 +1,5 @@
 import { CSRF_COOKIE_NAME } from '../utils/cookies.js';
+import { isOriginAllowed } from '../utils/origins.js';
 
 const SAFE_METHODS = new Set(['GET', 'HEAD', 'OPTIONS']);
 
@@ -10,12 +11,8 @@ export function csrfProtection(req, res, next) {
     return next();
   }
 
-  const allowedOrigins = (process.env.CLIENT_URL || 'http://localhost:5173')
-    .split(',')
-    .map((o) => o.trim())
-    .filter(Boolean);
   const requestOrigin = req.get('origin');
-  if (requestOrigin && !allowedOrigins.includes(requestOrigin)) {
+  if (requestOrigin && !isOriginAllowed(requestOrigin)) {
     return res.status(403).json({
       success: false,
       message: 'Forbidden origin.',

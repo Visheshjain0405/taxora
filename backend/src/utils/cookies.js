@@ -7,7 +7,7 @@ function getCookieBaseOptions() {
   const isProd = process.env.NODE_ENV === 'production';
   return {
     secure: isProd,
-    sameSite: isProd ? 'strict' : 'lax',
+    sameSite: isProd ? 'none' : 'lax',
     path: '/',
   };
 }

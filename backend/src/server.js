@@ -11,15 +11,12 @@ import activityRoutes from './routes/activityRoutes.js';
 import clientInvitationRoutes from './routes/clientInvitationRoutes.js';
 import clientPortalRoutes from './routes/clientPortalRoutes.js';
 import settingsRoutes from './routes/settingsRoutes.js';
+import { isOriginAllowed } from './utils/origins.js';
 
 dotenv.config({ path: new URL('../.env', import.meta.url) });
 
 const app = express();
 const PORT = process.env.PORT || 5005;
-const ALLOWED_ORIGINS = (process.env.CLIENT_URL || 'http://localhost:5173')
-  .split(',')
-  .map((o) => o.trim())
-  .filter(Boolean);
 
 if (process.env.NODE_ENV === 'production') {
   app.set('trust proxy', 1);
@@ -29,7 +26,7 @@ app.use(helmet());
 app.use(
   cors({
     origin(origin, callback) {
-      if (!origin || ALLOWED_ORIGINS.includes(origin)) {
+      if (isOriginAllowed(origin)) {
         return callback(null, true);
       }
       return callback(new Error('Not allowed by CORS'));
