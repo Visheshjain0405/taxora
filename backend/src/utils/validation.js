@@ -11,14 +11,19 @@ export function validatePasswordStrength(password) {
 
 export function sanitizeUser(userDoc) {
   if (!userDoc) return null;
+  const accountStatus =
+    userDoc.accountStatus || (userDoc.status === 'ACTIVE' ? 'ACTIVE' : 'DISABLED');
   return {
-    id: userDoc._id,
+    id: userDoc._id.toString(),
     firmId: (userDoc.firmId || userDoc._id).toString(),
+    clientId: userDoc.clientId ? userDoc.clientId.toString() : null,
     name: userDoc.name,
     email: userDoc.email,
     role: userDoc.role,
     status: userDoc.status,
-    lastLogin: userDoc.lastLogin,
+    accountStatus,
+    lastLogin: userDoc.lastLoginAt || userDoc.lastLogin || null,
+    lastLoginAt: userDoc.lastLoginAt || userDoc.lastLogin || null,
     createdAt: userDoc.createdAt,
     updatedAt: userDoc.updatedAt,
   };

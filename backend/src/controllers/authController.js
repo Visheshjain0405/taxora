@@ -1,9 +1,10 @@
 import {
   authenticateAdmin,
+  authenticateClient,
   createInitialAdmin,
   isInitialSetupRequired,
 } from '../services/authService.js';
-import { logAuthActivity } from '../services/activityService.js';
+import { logAuthActivity, logClientActivity } from '../services/activityService.js';
 import { User } from '../models/User.js';
 import { verifyAuthToken } from '../utils/jwt.js';
 import {
@@ -101,6 +102,40 @@ export async function login(req, res, next) {
   }
 }
 
+export async function clientLogin(req, res, next) {
+  try {
+    const { email, password } = req.body || {};
+
+    if (!isValidEmail(email) || typeof password !== 'string' || password.length === 0) {
+      return res.status(400).json({
+        success: false,
+        message: 'Valid email and password are required.',
+      });
+    }
+
+    const { token, user, client } = await authenticateClient({ email, password });
+
+    setAuthCookie(res, token);
+    issueCsrfToken(res);
+
+    await logClientActivity({
+      firmId: user.firmId,
+      user,
+      action: 'Client signed in to portal',
+      actionType: 'CLIENT_PORTAL_LOGIN',
+      client: { _id: client.id, fullName: client.fullName },
+      details: `${client.clientId}`,
+    });
+
+    return res.json({
+      success: true,
+      user,
+    });
+  } catch (error) {
+    next(error);
+  }
+}
+
 export async function logout(req, res) {
   try {
     const token = req.cookies?.[AUTH_COOKIE_NAME];
@@ -108,11 +143,20 @@ export async function logout(req, res) {
       const decoded = verifyAuthToken(token);
       const userDoc = await User.findById(decoded.userId);
       if (userDoc) {
-        await logAuthActivity({
-          user: sanitizeUser(userDoc),
-          action: 'Signed out of admin console',
-          actionType: 'ADMIN_LOGOUT',
-        });
+        const sanitized = sanitizeUser(userDoc);
+        if (sanitized.role === 'CLIENT') {
+          await logAuthActivity({
+            user: sanitized,
+            action: 'Client signed out of portal',
+            actionType: 'CLIENT_PORTAL_LOGOUT',
+          });
+        } else {
+          await logAuthActivity({
+            user: sanitized,
+            action: 'Signed out of admin console',
+            actionType: 'ADMIN_LOGOUT',
+          });
+        }
       }
     }
   } catch {

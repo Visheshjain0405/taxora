@@ -47,6 +47,12 @@ export function AuthProvider({ children }) {
     return res.user;
   }, []);
 
+  const clientLogin = useCallback(async ({ email, password }) => {
+    const res = await authService.clientLogin({ email, password });
+    setUser(res.user);
+    return res.user;
+  }, []);
+
   const logout = useCallback(async () => {
     try {
       await authService.logout();
@@ -68,11 +74,12 @@ export function AuthProvider({ children }) {
       loading,
       setupRequired,
       login,
+      clientLogin,
       logout,
       completeSetup,
       restoreSession,
     }),
-    [user, loading, setupRequired, login, logout, completeSetup, restoreSession]
+    [user, loading, setupRequired, login, clientLogin, logout, completeSetup, restoreSession]
   );
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;

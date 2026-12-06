@@ -103,6 +103,11 @@ const clientSchema = new mongoose.Schema(
       default: 0,
       min: 0,
     },
+    portalUserId: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: 'User',
+      default: null,
+    },
     isDeleted: {
       type: Boolean,
       default: false,

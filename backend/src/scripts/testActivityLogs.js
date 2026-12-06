@@ -140,7 +140,7 @@ test('Taxora Phase 6: Activity Logs API & Coverage Verification', async (t) => {
     assert.equal(byDoc.data.logs[0].actionType, 'CREATE_DOCUMENT');
 
     // Search + userId + date range
-    const todayStr = new Date().toISOString().slice(0, 10);
+    const todayStr = new Date().toLocaleDateString('en-CA');
     const searchRes = await apiRequest(
       `/activity-logs?search=${encodeURIComponent(uniq)}&userId=${currentUserId}&startDate=${todayStr}&endDate=${todayStr}`
     );

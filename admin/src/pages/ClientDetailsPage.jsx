@@ -20,8 +20,15 @@ import {
   RotateCcw,
   Eye,
   FileSearch,
+  KeyRound,
+  Copy,
+  Check,
+  UserCheck,
+  Ban,
+  Send,
 } from 'lucide-react';
 import { clientService } from '../services/clientService';
+import { clientPortalService } from '../services/clientPortalService';
 import { documentService, getCategoryMeta } from '../services/documentService';
 import { useTaxora } from '../context/TaxoraContext';
 import { Badge } from '../components/ui/Badge';
@@ -53,6 +60,12 @@ export function ClientDetailsPage() {
   const [docStatusFilter, setDocStatusFilter] = useState('ACTIVE');
   const [docPage, setDocPage] = useState(1);
 
+  const [portalStatus, setPortalStatus] = useState(null);
+  const [portalBusy, setPortalBusy] = useState(false);
+  const [devInviteUrl, setDevInviteUrl] = useState('');
+  const [inviteFeedback, setInviteFeedback] = useState(null);
+  const [copiedInvite, setCopiedInvite] = useState(false);
+
   const [editOpen, setEditOpen] = useState(false);
   const [uploadOpen, setUploadOpen] = useState(false);
   const [retryDoc, setRetryDoc] = useState(null);
@@ -63,10 +76,14 @@ export function ClientDetailsPage() {
     setLoading(true);
     setError('');
     try {
-      const res = await clientService.getClientById(id);
+      const [res, portalRes] = await Promise.all([
+        clientService.getClientById(id),
+        clientPortalService.getPortalStatus(id).catch(() => null),
+      ]);
       setClient(res.client);
       setDocumentStats(res.documentStats || { totalDocuments: 0, lastUploadedAt: null });
       setRecentActivity(res.recentActivity || []);
+      if (portalRes) setPortalStatus(portalRes);
     } catch (err) {
       setError(err.message || 'Unable to load client details.');
     } finally {
@@ -159,6 +176,73 @@ export function ClientDetailsPage() {
       await Promise.all([loadClient(), loadClientDocuments()]);
     } catch (err) {
       showToast(err.message || 'Operation failed.', 'error');
+    }
+  };
+
+  const handleInvitePortal = async () => {
+    setPortalBusy(true);
+    setDevInviteUrl('');
+    setInviteFeedback(null);
+    try {
+      const res = await clientPortalService.inviteClient(client.id);
+      if (res.emailSent) {
+        showToast(res.message || `Invitation email sent to ${client.email}.`);
+        setInviteFeedback({
+          type: 'success',
+          message: res.message || `Invitation email sent to ${client.email}.`,
+        });
+      } else if (res.emailError) {
+        showToast(res.emailError, 'error');
+        setInviteFeedback({
+          type: 'error',
+          message: res.emailError,
+        });
+      } else {
+        showToast(res.message || 'Portal invitation created.', 'info');
+        setInviteFeedback({
+          type: 'warning',
+          message: res.message || 'Portal invitation created. SMTP is not configured.',
+        });
+      }
+      if (res.devInvitationUrl) {
+        setDevInviteUrl(res.devInvitationUrl);
+      }
+      await loadClient();
+    } catch (err) {
+      const msg = err.message || 'Failed to create portal invitation.';
+      showToast(msg, 'error');
+      setInviteFeedback({ type: 'error', message: msg });
+    } finally {
+      setPortalBusy(false);
+    }
+  };
+
+  const handleTogglePortalAccess = async () => {
+    setPortalBusy(true);
+    try {
+      if (portalStatus?.accountStatus === 'ACTIVE') {
+        await clientPortalService.disablePortal(client.id);
+        showToast('Client portal account disabled.', 'info');
+      } else {
+        await clientPortalService.enablePortal(client.id);
+        showToast('Client portal account enabled.');
+      }
+      await loadClient();
+    } catch (err) {
+      showToast(err.message || 'Failed to update portal account.', 'error');
+    } finally {
+      setPortalBusy(false);
+    }
+  };
+
+  const handleCopyInviteUrl = async () => {
+    if (!devInviteUrl) return;
+    try {
+      await navigator.clipboard.writeText(devInviteUrl);
+      setCopiedInvite(true);
+      setTimeout(() => setCopiedInvite(false), 2000);
+    } catch {
+      showToast('Copy failed. Please copy the link manually.', 'error');
     }
   };
 
@@ -359,6 +443,161 @@ export function ClientDetailsPage() {
                 </p>
               </div>
             </div>
+          </div>
+
+          {/* Portal Account Section */}
+          <div className="rounded-2xl border border-slate-200/90 bg-white p-6 shadow-xs">
+            <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
+              <div className="flex items-start gap-3">
+                <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-blue-50 text-blue-600">
+                  <KeyRound className="h-5 w-5" />
+                </div>
+                <div>
+                  <div className="flex flex-wrap items-center gap-2">
+                    <h3 className="font-display text-base font-bold text-slate-900">
+                      Portal Account
+                    </h3>
+                    <Badge
+                      variant={
+                        portalStatus?.accountStatus === 'ACTIVE'
+                          ? 'emerald'
+                          : portalStatus?.accountStatus === 'INVITED'
+                          ? 'amber'
+                          : portalStatus?.accountStatus === 'DISABLED'
+                          ? 'rose'
+                          : 'slate'
+                      }
+                      dot
+                    >
+                      {portalStatus?.accountStatus === 'ACTIVE'
+                        ? 'Active'
+                        : portalStatus?.accountStatus === 'INVITED'
+                        ? 'Invited (Pending Activation)'
+                        : portalStatus?.accountStatus === 'DISABLED'
+                        ? 'Disabled'
+                        : 'Not Invited'}
+                    </Badge>
+                  </div>
+                  <p className="mt-0.5 text-xs text-slate-500">
+                    Registered Email:{' '}
+                    <span className="font-medium text-slate-700">
+                      {portalStatus?.email || client.email}
+                    </span>
+                    {portalStatus?.lastLoginAt && (
+                      <> · Last login: {formatDateTime(portalStatus.lastLoginAt)}</>
+                    )}
+                    {portalStatus?.accountStatus === 'INVITED' && portalStatus?.emailStatus && (
+                      <>
+                        {' '}
+                        · Email:{' '}
+                        <span className="font-medium text-slate-700">
+                          {portalStatus.emailStatus === 'SENT'
+                            ? 'Sent'
+                            : portalStatus.emailStatus === 'FAILED'
+                            ? 'Delivery Failed'
+                            : 'Not Configured'}
+                        </span>
+                      </>
+                    )}
+                  </p>
+                </div>
+              </div>
+
+              <div className="flex flex-wrap items-center gap-2">
+                {(!portalStatus || portalStatus.accountStatus === 'NOT_INVITED') &&
+                  client.status === 'ACTIVE' && (
+                    <button
+                      type="button"
+                      disabled={portalBusy}
+                      onClick={handleInvitePortal}
+                      className="inline-flex items-center gap-1.5 rounded-xl bg-blue-600 px-4 py-2 text-xs font-semibold text-white hover:bg-blue-700 disabled:opacity-60"
+                    >
+                      <Send className="h-3.5 w-3.5" />
+                      {portalBusy ? 'Sending...' : 'Create Portal Account'}
+                    </button>
+                  )}
+
+                {portalStatus?.accountStatus === 'INVITED' && (
+                  <button
+                    type="button"
+                    disabled={portalBusy}
+                    onClick={handleInvitePortal}
+                    className="inline-flex items-center gap-1.5 rounded-xl border border-blue-200 bg-blue-50 px-4 py-2 text-xs font-semibold text-blue-700 hover:bg-blue-100 disabled:opacity-60"
+                  >
+                    <Send className="h-3.5 w-3.5" />
+                    {portalBusy ? 'Sending...' : 'Resend Invitation'}
+                  </button>
+                )}
+
+                {portalStatus?.accountStatus === 'ACTIVE' && (
+                  <button
+                    type="button"
+                    disabled={portalBusy}
+                    onClick={handleTogglePortalAccess}
+                    className="inline-flex items-center gap-1.5 rounded-xl border border-rose-200 bg-rose-50/60 px-4 py-2 text-xs font-semibold text-rose-700 hover:bg-rose-50 disabled:opacity-60"
+                  >
+                    <Ban className="h-3.5 w-3.5" />
+                    {portalBusy ? 'Updating...' : 'Disable Account'}
+                  </button>
+                )}
+
+                {portalStatus?.accountStatus === 'DISABLED' && (
+                  <button
+                    type="button"
+                    disabled={portalBusy}
+                    onClick={handleTogglePortalAccess}
+                    className="inline-flex items-center gap-1.5 rounded-xl border border-emerald-200 bg-emerald-50/60 px-4 py-2 text-xs font-semibold text-emerald-700 hover:bg-emerald-50 disabled:opacity-60"
+                  >
+                    <UserCheck className="h-3.5 w-3.5" />
+                    {portalBusy ? 'Updating...' : 'Enable Account'}
+                  </button>
+                )}
+              </div>
+            </div>
+
+            {inviteFeedback && (
+              <div
+                className={`mt-4 rounded-xl border p-3.5 text-xs font-medium ${
+                  inviteFeedback.type === 'success'
+                    ? 'border-emerald-200 bg-emerald-50/70 text-emerald-800'
+                    : inviteFeedback.type === 'error'
+                    ? 'border-rose-200 bg-rose-50/70 text-rose-800'
+                    : 'border-amber-200 bg-amber-50/70 text-amber-800'
+                }`}
+              >
+                {inviteFeedback.message}
+              </div>
+            )}
+
+            {devInviteUrl && (
+              <div className="mt-4 rounded-xl border border-blue-200 bg-blue-50/60 p-3.5">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <p className="text-xs font-semibold text-blue-900">
+                    Development Activation Link (24h expiry, single-use):
+                  </p>
+                  <button
+                    type="button"
+                    onClick={handleCopyInviteUrl}
+                    className="inline-flex items-center gap-1 rounded-lg bg-white px-2.5 py-1 text-xs font-semibold text-blue-700 ring-1 ring-blue-200 hover:bg-blue-50"
+                  >
+                    {copiedInvite ? (
+                      <>
+                        <Check className="h-3.5 w-3.5 text-emerald-600" />
+                        Copied
+                      </>
+                    ) : (
+                      <>
+                        <Copy className="h-3.5 w-3.5" />
+                        Copy Link
+                      </>
+                    )}
+                  </button>
+                </div>
+                <p className="mt-1.5 break-all font-mono text-[11px] text-slate-700">
+                  {devInviteUrl}
+                </p>
+              </div>
+            )}
           </div>
 
           {/* Document Stats + Recent Activity */}

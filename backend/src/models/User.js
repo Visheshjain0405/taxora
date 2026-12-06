@@ -20,25 +20,45 @@ const userSchema = new mongoose.Schema(
     },
     password: {
       type: String,
-      required: [true, 'Password is required'],
       minlength: [8, 'Password must be at least 8 characters'],
       select: false,
+      default: null,
     },
     role: {
       type: String,
-      enum: ['ADMIN', 'STAFF'],
+      enum: ['ADMIN', 'STAFF', 'CLIENT'],
       default: 'ADMIN',
+      index: true,
     },
     firmId: {
       type: mongoose.Schema.Types.ObjectId,
       index: true,
+    },
+    clientId: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: 'Client',
+      default: null,
     },
     status: {
       type: String,
       enum: ['ACTIVE', 'INACTIVE'],
       default: 'ACTIVE',
     },
+    accountStatus: {
+      type: String,
+      enum: ['ACTIVE', 'INVITED', 'DISABLED'],
+      default: 'ACTIVE',
+      index: true,
+    },
     lastLogin: {
+      type: Date,
+      default: null,
+    },
+    lastLoginAt: {
+      type: Date,
+      default: null,
+    },
+    passwordChangedAt: {
       type: Date,
       default: null,
     },
@@ -62,17 +82,27 @@ const userSchema = new mongoose.Schema(
   }
 );
 
+// Enforce 1-to-1 uniqueness between a Client record and a CLIENT portal User
+userSchema.index(
+  { clientId: 1 },
+  {
+    unique: true,
+    partialFilterExpression: { clientId: { $type: 'objectId' } },
+  }
+);
+
 userSchema.pre('save', async function hashPassword(next) {
   if (!this.firmId) {
     this.firmId = this._id;
   }
-  if (!this.isModified('password')) return next();
+  if (!this.isModified('password') || !this.password) return next();
   const salt = await bcrypt.genSalt(12);
   this.password = await bcrypt.hash(this.password, salt);
   next();
 });
 
 userSchema.methods.comparePassword = async function comparePassword(candidatePassword) {
+  if (!this.password || !candidatePassword) return false;
   return bcrypt.compare(candidatePassword, this.password);
 };
 

@@ -8,6 +8,9 @@ import authRoutes from './routes/authRoutes.js';
 import clientRoutes from './routes/clientRoutes.js';
 import documentRoutes from './routes/documentRoutes.js';
 import activityRoutes from './routes/activityRoutes.js';
+import clientInvitationRoutes from './routes/clientInvitationRoutes.js';
+import clientPortalRoutes from './routes/clientPortalRoutes.js';
+import settingsRoutes from './routes/settingsRoutes.js';
 
 dotenv.config({ path: new URL('../.env', import.meta.url) });
 
@@ -51,6 +54,9 @@ app.use('/api/auth', authRoutes);
 app.use('/api/clients', clientRoutes);
 app.use('/api/documents', documentRoutes);
 app.use('/api/activity-logs', activityRoutes);
+app.use('/api/client-invitations', clientInvitationRoutes);
+app.use('/api/client-portal', clientPortalRoutes);
+app.use('/api/settings', settingsRoutes);
 
 // 404 handler
 app.use((_req, res) => {

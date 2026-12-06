@@ -1,6 +1,7 @@
 import { Router } from 'express';
 import rateLimit from 'express-rate-limit';
 import {
+  clientLogin,
   getCsrfToken,
   getMe,
   getSetupStatus,
@@ -29,7 +30,8 @@ router.get('/csrf-token', getCsrfToken);
 router.get('/setup-status', getSetupStatus);
 router.post('/setup', authLimiter, csrfProtection, setupAdmin);
 router.post('/login', authLimiter, csrfProtection, login);
+router.post('/client/login', authLimiter, csrfProtection, clientLogin);
 router.post('/logout', csrfProtection, logout);
-router.get('/me', authenticate, authorize('ADMIN', 'STAFF'), getMe);
+router.get('/me', authenticate, authorize('ADMIN', 'STAFF', 'CLIENT'), getMe);
 
 export default router;

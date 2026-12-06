@@ -29,6 +29,10 @@ export function ProtectedRoute() {
     return <Navigate to="/login" state={{ from: location }} replace />;
   }
 
+  if (user?.role === 'CLIENT') {
+    return <Navigate to="/client/portal" replace />;
+  }
+
   if (user?.status && user.status !== 'ACTIVE') {
     return <Navigate to="/login" replace />;
   }
@@ -36,15 +40,38 @@ export function ProtectedRoute() {
   return <Outlet />;
 }
 
+export function ClientProtectedRoute() {
+  const { isAuthenticated, user, loading } = useAuth();
+  const location = useLocation();
+
+  if (loading) {
+    return <AuthLoadingScreen />;
+  }
+
+  if (!isAuthenticated) {
+    return <Navigate to="/client/login" state={{ from: location }} replace />;
+  }
+
+  if (user?.role !== 'CLIENT') {
+    return <Navigate to="/" replace />;
+  }
+
+  if (user?.status !== 'ACTIVE' || user?.accountStatus !== 'ACTIVE') {
+    return <Navigate to="/client/login" replace />;
+  }
+
+  return <Outlet />;
+}
+
 export function GuestRoute() {
-  const { isAuthenticated, loading } = useAuth();
+  const { isAuthenticated, user, loading } = useAuth();
 
   if (loading) {
     return <AuthLoadingScreen />;
   }
 
   if (isAuthenticated) {
-    return <Navigate to="/" replace />;
+    return <Navigate to={user?.role === 'CLIENT' ? '/client/portal' : '/'} replace />;
   }
 
   return <Outlet />;

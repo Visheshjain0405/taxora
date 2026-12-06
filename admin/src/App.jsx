@@ -1,10 +1,20 @@
 import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom';
 import { AuthProvider } from './context/AuthContext';
 import { TaxoraProvider } from './context/TaxoraContext';
-import { ProtectedRoute, GuestRoute } from './components/auth/ProtectedRoute';
+import {
+  ProtectedRoute,
+  ClientProtectedRoute,
+  GuestRoute,
+} from './components/auth/ProtectedRoute';
 import { AdminLayout } from './components/layout/AdminLayout';
+import { ClientPortalLayout } from './components/layout/ClientPortalLayout';
 import { LoginPage } from './pages/auth/LoginPage';
 import { SetupPage } from './pages/auth/SetupPage';
+import { ClientLoginPage } from './pages/client-portal/ClientLoginPage';
+import { AcceptInvitationPage } from './pages/client-portal/AcceptInvitationPage';
+import { ClientPortalHomePage } from './pages/client-portal/ClientPortalHomePage';
+import { ClientDocumentsPage } from './pages/client-portal/ClientDocumentsPage';
+import { ClientProfilePage } from './pages/client-portal/ClientProfilePage';
 import { DashboardPage } from './pages/DashboardPage';
 import { ClientsPage } from './pages/ClientsPage';
 import { ClientDetailsPage } from './pages/ClientDetailsPage';
@@ -22,6 +32,16 @@ export default function App() {
             <Route element={<GuestRoute />}>
               <Route path="/login" element={<LoginPage />} />
               <Route path="/setup" element={<SetupPage />} />
+              <Route path="/client/login" element={<ClientLoginPage />} />
+              <Route path="/client/activate/:token" element={<AcceptInvitationPage />} />
+            </Route>
+
+            <Route element={<ClientProtectedRoute />}>
+              <Route element={<ClientPortalLayout />}>
+                <Route path="/client/portal" element={<ClientPortalHomePage />} />
+                <Route path="/client/documents" element={<ClientDocumentsPage />} />
+                <Route path="/client/profile" element={<ClientProfilePage />} />
+              </Route>
             </Route>
 
             <Route element={<ProtectedRoute />}>

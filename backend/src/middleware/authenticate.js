@@ -1,4 +1,5 @@
 import { User } from '../models/User.js';
+import { Client } from '../models/Client.js';
 import { verifyAuthToken } from '../utils/jwt.js';
 import { AUTH_COOKIE_NAME, clearAuthCookie } from '../utils/cookies.js';
 import { sanitizeUser } from '../utils/validation.js';
@@ -24,12 +25,40 @@ export async function authenticate(req, res, next) {
       });
     }
 
-    if (user.status !== 'ACTIVE') {
+    const accountStatus =
+      user.accountStatus || (user.status === 'ACTIVE' ? 'ACTIVE' : 'DISABLED');
+
+    if (user.status !== 'ACTIVE' || accountStatus !== 'ACTIVE') {
       clearAuthCookie(res);
       return res.status(403).json({
         success: false,
-        message: 'Your account is inactive. Contact an administrator.',
+        message: 'Your account is inactive or disabled. Contact an administrator.',
       });
+    }
+
+    if (user.role === 'CLIENT') {
+      if (!user.clientId) {
+        clearAuthCookie(res);
+        return res.status(403).json({
+          success: false,
+          message: 'Client portal account is not linked to a valid client record.',
+        });
+      }
+      const linkedClient = await Client.findOne({
+        _id: user.clientId,
+        firmId: user.firmId,
+        isDeleted: false,
+      })
+        .select('_id status')
+        .lean();
+
+      if (!linkedClient) {
+        clearAuthCookie(res);
+        return res.status(403).json({
+          success: false,
+          message: 'Associated client record is no longer active.',
+        });
+      }
     }
 
     req.user = sanitizeUser(user);
