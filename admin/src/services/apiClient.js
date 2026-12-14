@@ -41,6 +41,9 @@ function setStoredCsrfToken(token) {
 }
 
 function resolveApiBaseUrl() {
+  if (typeof window !== 'undefined' && window.location.hostname.endsWith('.vercel.app')) {
+    return '/api';
+  }
   const raw = (
     import.meta.env.Backend_URL ||
     import.meta.env.VITE_API_URL ||
