@@ -2,7 +2,6 @@ import { useCallback, useEffect, useState } from 'react';
 import {
   Building2,
   UserCog,
-  Mail,
   HardDrive,
   Shield,
   Bell,
@@ -20,7 +19,6 @@ import { formatDateTime } from '../utils/formatters';
 const TABS = [
   { id: 'firm', label: 'Firm Profile', icon: Building2 },
   { id: 'account', label: 'My Account', icon: UserCog },
-  { id: 'email', label: 'Email Integration', icon: Mail },
   { id: 'storage', label: 'Storage', icon: HardDrive },
   { id: 'security', label: 'Security', icon: Shield },
   { id: 'notifications', label: 'Notifications', icon: Bell },
@@ -49,10 +47,6 @@ export function SettingsPage() {
   const [accountError, setAccountError] = useState('');
   const [accountSuccess, setAccountSuccess] = useState('');
 
-  // Email Integration state
-  const [emailStatus, setEmailStatus] = useState(null);
-  const [emailLoading, setEmailLoading] = useState(false);
-
   // Storage state
   const [storageStatus, setStorageStatus] = useState(null);
   const [storageLoading, setStorageLoading] = useState(false);
@@ -75,22 +69,6 @@ export function SettingsPage() {
     }
   }, []);
 
-  const loadEmailStatus = useCallback(async () => {
-    setEmailLoading(true);
-    try {
-      const res = await settingsService.getEmailStatus();
-      setEmailStatus(res);
-    } catch (err) {
-      setEmailStatus({
-        configured: false,
-        connected: false,
-        message: err.message || 'Unable to verify SMTP status.',
-      });
-    } finally {
-      setEmailLoading(false);
-    }
-  }, []);
-
   const loadStorageStatus = useCallback(async () => {
     setStorageLoading(true);
     try {
@@ -109,13 +87,10 @@ export function SettingsPage() {
   }, [loadFirmProfile, loadAccountProfile]);
 
   useEffect(() => {
-    if (activeTab === 'email' && !emailStatus) {
-      loadEmailStatus();
-    }
     if (activeTab === 'storage' && !storageStatus) {
       loadStorageStatus();
     }
-  }, [activeTab, emailStatus, storageStatus, loadEmailStatus, loadStorageStatus]);
+  }, [activeTab, storageStatus, loadStorageStatus]);
 
   const handleSaveFirm = async (e) => {
     e.preventDefault();
@@ -125,6 +100,9 @@ export function SettingsPage() {
     try {
       const res = await settingsService.updateFirmProfile(firmForm);
       setFirmForm(res.firmProfile);
+      window.dispatchEvent(
+        new CustomEvent('taxora:firm-profile-updated', { detail: res.firmProfile })
+      );
       setFirmSuccess('Firm profile updated successfully.');
     } catch (err) {
       setFirmError(err.message || 'Failed to update firm profile.');
@@ -158,7 +136,7 @@ export function SettingsPage() {
       <div>
         <h2 className="font-display text-lg font-bold text-slate-900">Practice Settings</h2>
         <p className="text-sm text-slate-500">
-          Manage your CA firm profile, administrator account, email &amp; storage integrations, security, and client notifications.
+          Manage your CA firm profile, administrator account, storage integration, security, and client notifications.
         </p>
       </div>
 
@@ -403,57 +381,7 @@ export function SettingsPage() {
         )
       )}
 
-      {/* 3. Email Integration */}
-      {activeTab === 'email' && (
-        <div className="rounded-2xl border border-slate-200/90 bg-white p-6 shadow-xs space-y-5">
-          <div className="flex flex-wrap items-center justify-between gap-3">
-            <div>
-              <h3 className="font-display text-base font-bold text-slate-900">Email Integration (SMTP)</h3>
-              <p className="text-xs text-slate-500">
-                Verify Gmail / SMTP connectivity used for client invitations, password resets, and document notifications.
-              </p>
-            </div>
-            <button
-              type="button"
-              onClick={loadEmailStatus}
-              disabled={emailLoading}
-              className="inline-flex items-center gap-2 rounded-xl border border-slate-200 bg-white px-4 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50 disabled:opacity-60"
-            >
-              <RefreshCw className={`h-3.5 w-3.5 ${emailLoading ? 'animate-spin' : ''}`} />
-              {emailLoading ? 'Verifying...' : 'Verify Connection'}
-            </button>
-          </div>
-
-          {emailStatus ? (
-            <div className="grid gap-4 sm:grid-cols-2">
-              <div className="rounded-xl bg-slate-50/80 p-4">
-                <p className="text-xs font-semibold text-slate-500">Configuration Status</p>
-                <div className="mt-2">
-                  <Badge variant={emailStatus.configured ? 'emerald' : 'amber'}>
-                    {emailStatus.configured ? 'Configured' : 'Not Configured'}
-                  </Badge>
-                </div>
-              </div>
-              <div className="rounded-xl bg-slate-50/80 p-4">
-                <p className="text-xs font-semibold text-slate-500">SMTP Connection</p>
-                <div className="mt-2">
-                  <Badge variant={emailStatus.connected ? 'emerald' : 'rose'}>
-                    {emailStatus.connected ? 'Connected' : 'Disconnected'}
-                  </Badge>
-                </div>
-              </div>
-              <div className="rounded-xl bg-slate-50/80 p-4 sm:col-span-2">
-                <p className="text-xs font-semibold text-slate-500">Verification Message</p>
-                <p className="mt-1 text-sm text-slate-800">{emailStatus.message}</p>
-              </div>
-            </div>
-          ) : (
-            <div className="h-28 animate-pulse rounded-xl bg-slate-100" />
-          )}
-        </div>
-      )}
-
-      {/* 4. Storage */}
+      {/* 3. Storage */}
       {activeTab === 'storage' && (
         <div className="rounded-2xl border border-slate-200/90 bg-white p-6 shadow-xs space-y-5">
           <div className="flex flex-wrap items-center justify-between gap-3">

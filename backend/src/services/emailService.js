@@ -54,6 +54,20 @@ export const logEmailDiagnostic = ({
   }
 };
 
+const getResendConfig = () => {
+  const apiKey = (process.env.RESEND_API_KEY || '').trim();
+  const fromEmail = sanitizeHeaderValue(
+    process.env.RESEND_FROM_EMAIL || process.env.SMTP_FROM_EMAIL || ''
+  );
+  const fromName = sanitizeHeaderValue(process.env.SMTP_FROM_NAME || 'Taxora') || 'Taxora';
+  return { apiKey, fromEmail, fromName };
+};
+
+export const isResendConfigured = () => {
+  const { apiKey } = getResendConfig();
+  return Boolean(apiKey);
+};
+
 const getSmtpConfig = () => {
   const host = (process.env.SMTP_HOST || '').trim();
   const portRaw = (process.env.SMTP_PORT || '').trim();
@@ -68,6 +82,9 @@ const getSmtpConfig = () => {
 };
 
 export const isSmtpConfigured = () => {
+  if (isResendConfigured()) {
+    return true;
+  }
   const { host, port, user, pass, fromEmail } = getSmtpConfig();
   return Boolean(
     host &&
@@ -119,13 +136,79 @@ export const mapSmtpError = (err) => {
     };
   }
 
+  if (code === 'RESEND_API_ERROR' && err?.message) {
+    return {
+      code: 'RESEND_API_ERROR',
+      message: err.message,
+    };
+  }
+
   return {
     code: 'SMTP_ERROR',
     message: 'SMTP verification or email delivery failed.',
   };
 };
 
+const resendRequest = async (path, { method = 'GET', body } = {}) => {
+  const { apiKey } = getResendConfig();
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), 15000);
+  try {
+    const response = await fetch(`https://api.resend.com${path}`, {
+      method,
+      headers: {
+        Authorization: `Bearer ${apiKey}`,
+        'Content-Type': 'application/json',
+      },
+      body: body ? JSON.stringify(body) : undefined,
+      signal: controller.signal,
+    });
+    const data = await response.json().catch(() => ({}));
+    if (!response.ok) {
+      const err = new Error(data?.message || `Resend request failed (${response.status}).`);
+      err.code = response.status === 401 || response.status === 403 ? 'EAUTH' : 'RESEND_API_ERROR';
+      throw err;
+    }
+    return data;
+  } catch (err) {
+    if (err?.name === 'AbortError') {
+      const timeoutErr = new Error('Resend API request timed out.');
+      timeoutErr.code = 'ETIMEDOUT';
+      throw timeoutErr;
+    }
+    throw err;
+  } finally {
+    clearTimeout(timer);
+  }
+};
+
+const createResendTransporter = () => ({
+  async verify() {
+    await resendRequest('/domains', { method: 'GET' });
+    return true;
+  },
+  async sendMail({ from, to, replyTo, subject, text, html }) {
+    const recipients = Array.isArray(to) ? to : [to].filter(Boolean);
+    const data = await resendRequest('/emails', {
+      method: 'POST',
+      body: {
+        from,
+        to: recipients,
+        subject,
+        html,
+        text,
+        ...(replyTo ? { reply_to: replyTo } : {}),
+      },
+    });
+    return { messageId: data?.id || null };
+  },
+});
+
 export const createTransporter = () => {
+  if (isResendConfigured()) {
+    return createResendTransporter();
+  }
+
   const { host, port, secure, user, pass } = getSmtpConfig();
   if (!isSmtpConfigured()) {
     const err = new Error('SMTP is not configured.');
@@ -150,10 +233,35 @@ export const verifySmtpConnection = async (customTransporter = null) => {
   return { ok: true };
 };
 
+const parseFromValue = (rawValue, fallbackName) => {
+  const value = sanitizeHeaderValue(rawValue || '');
+  const bracketMatch = value.match(/^(.*?)<([^<>]+)>$/);
+  if (bracketMatch) {
+    const parsedName = sanitizeHeaderValue(bracketMatch[1]).replace(/^["']|["']$/g, '').trim();
+    const parsedEmail = bracketMatch[2].trim();
+    return {
+      name: parsedName || fallbackName,
+      email: isValidEmail(parsedEmail) ? parsedEmail : '',
+    };
+  }
+  return {
+    name: fallbackName,
+    email: isValidEmail(value) ? value : '',
+  };
+};
+
 const formatFromAddress = () => {
+  if (isResendConfigured()) {
+    const { fromName, fromEmail } = getResendConfig();
+    const parsed = parseFromValue(fromEmail, fromName);
+    const safeEmail = parsed.email || 'onboarding@resend.dev';
+    const safeName = sanitizeHeaderValue(parsed.name) || 'Taxora';
+    return `"${safeName.replace(/"/g, '')}" <${safeEmail}>`;
+  }
   const { fromName, fromEmail } = getSmtpConfig();
-  const safeEmail = isValidEmail(fromEmail) ? fromEmail : 'no-reply@taxora.local';
-  const safeName = sanitizeHeaderValue(fromName) || 'Taxora';
+  const parsed = parseFromValue(fromEmail, fromName);
+  const safeEmail = parsed.email || 'no-reply@taxora.local';
+  const safeName = sanitizeHeaderValue(parsed.name) || 'Taxora';
   return `"${safeName.replace(/"/g, '')}" <${safeEmail}>`;
 };
 

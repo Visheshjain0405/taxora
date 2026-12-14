@@ -1,15 +1,38 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Outlet } from 'react-router-dom';
-import { useTaxora } from '../../context/TaxoraContext';
+import { settingsService } from '../../services/settingsService';
 import { Sidebar } from './Sidebar';
 import { Header } from './Header';
 import { ToastContainer } from '../ui/ToastContainer';
 
 export function AdminLayout() {
   const [sidebarOpen, setSidebarOpen] = useState(false);
-  const { settings } = useTaxora();
+  const [firmName, setFirmName] = useState('Taxora Practice');
 
-  const firmName = settings?.firmInfo?.firmName || 'Jain & Associates';
+  useEffect(() => {
+    let active = true;
+    settingsService
+      .getFirmProfile()
+      .then((res) => {
+        if (!active) return;
+        const name = res?.firmProfile?.firmName?.trim();
+        if (name) setFirmName(name);
+      })
+      .catch(() => {
+        // Keep fallback firm name if settings fail to load
+      });
+
+    const handleProfileUpdated = (event) => {
+      const name = event?.detail?.firmName?.trim();
+      if (name) setFirmName(name);
+    };
+
+    window.addEventListener('taxora:firm-profile-updated', handleProfileUpdated);
+    return () => {
+      active = false;
+      window.removeEventListener('taxora:firm-profile-updated', handleProfileUpdated);
+    };
+  }, []);
 
   return (
     <div className="flex min-h-screen bg-slate-50">
