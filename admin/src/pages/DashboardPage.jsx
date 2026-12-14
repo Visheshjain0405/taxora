@@ -15,6 +15,7 @@ import {
   documentService,
   getCategoryMeta,
 } from '../services/documentService';
+import { documentRequestService } from '../services/documentRequestService';
 import { PageHeader } from '../components/ui/PageHeader';
 import { StatCard } from '../components/ui/StatCard';
 import { Badge } from '../components/ui/Badge';
@@ -41,6 +42,11 @@ export function DashboardPage() {
     categoryDistribution: {},
   });
   const [recentDocs, setRecentDocs] = useState([]);
+  const [requestSummary, setRequestSummary] = useState({
+    pending: 0,
+    submitted: 0,
+    overdue: 0,
+  });
 
   useEffect(() => {
     let active = true;
@@ -48,14 +54,16 @@ export function DashboardPage() {
     Promise.all([
       clientService.getClients({ page: 1, limit: 5 }),
       documentService.getDocuments({ page: 1, limit: 5 }),
+      documentRequestService.listAdminRequests({ page: 1, limit: 5 }).catch(() => null),
     ])
-      .then(([clientRes, docRes]) => {
+      .then(([clientRes, docRes, reqRes]) => {
         if (!active) return;
         setRecentClients(clientRes.clients || []);
         if (clientRes.summary) setClientSummary(clientRes.summary);
 
         setRecentDocs(docRes.documents || []);
         if (docRes.summary) setDocSummary(docRes.summary);
+        if (reqRes?.summary) setRequestSummary(reqRes.summary);
       })
       .catch(() => {})
       .finally(() => {
@@ -152,6 +160,22 @@ export function DashboardPage() {
           iconClassName="bg-amber-50 text-amber-600"
           to="/documents"
         />
+      </div>
+
+      {/* Document Requests Summary Strip */}
+      <div className="flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-slate-200/90 bg-white px-5 py-4 shadow-xs">
+        <div className="flex flex-wrap items-center gap-3 text-sm">
+          <span className="font-display font-bold text-slate-900">Document Requests:</span>
+          <Badge variant="blue">{requestSummary.submitted} Awaiting Review</Badge>
+          <Badge variant="amber">{requestSummary.pending} Pending Client</Badge>
+          <Badge variant="rose">{requestSummary.overdue} Overdue</Badge>
+        </div>
+        <Link
+          to="/admin/document-requests"
+          className="text-xs font-semibold text-blue-600 hover:text-blue-700"
+        >
+          Manage Requests →
+        </Link>
       </div>
 
       {/* Document Upload Analytics + Document Category Distribution */}

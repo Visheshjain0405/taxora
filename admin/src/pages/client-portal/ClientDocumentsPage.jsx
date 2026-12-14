@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
+import { useLocation, useNavigate } from 'react-router-dom';
 import {
   Eye,
   FileSearch,
@@ -24,6 +25,8 @@ const PAGE_SIZE = 10;
 
 export function ClientDocumentsPage() {
   const { showToast } = useTaxora();
+  const location = useLocation();
+  const navigate = useNavigate();
 
   const [documents, setDocuments] = useState([]);
   const [pagination, setPagination] = useState({ page: 1, limit: PAGE_SIZE, total: 0 });
@@ -40,6 +43,32 @@ export function ClientDocumentsPage() {
 
   const [detailsDoc, setDetailsDoc] = useState(null);
   const [previewDoc, setPreviewDoc] = useState(null);
+
+  useEffect(() => {
+    const openDocId = location.state?.openDocumentId;
+    if (!openDocId) return;
+    let active = true;
+    clientPortalService
+      .getMyDocumentById(openDocId)
+      .then((res) => {
+        if (active && res?.document) {
+          setDetailsDoc(res.document);
+        }
+      })
+      .catch((err) => {
+        if (active) {
+          showToast(err.message || 'Document is unavailable or archived.', 'info');
+        }
+      })
+      .finally(() => {
+        if (active) {
+          navigate(location.pathname, { replace: true, state: null });
+        }
+      });
+    return () => {
+      active = false;
+    };
+  }, [location.state, location.pathname, navigate, showToast]);
 
   useEffect(() => {
     const trimmed = search.trim();

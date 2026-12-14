@@ -6,7 +6,13 @@ import {
 } from '../services/authService.js';
 import { logAuthActivity, logClientActivity } from '../services/activityService.js';
 import { User } from '../models/User.js';
-import { verifyAuthToken } from '../utils/jwt.js';
+import { signAuthToken, verifyAuthToken } from '../utils/jwt.js';
+import {
+  changeUserPassword,
+  requestPasswordReset,
+  resetPasswordWithToken,
+  validatePasswordResetToken,
+} from '../services/passwordService.js';
 import {
   AUTH_COOKIE_NAME,
   clearAuthCookie,
@@ -176,4 +182,62 @@ export function getMe(req, res) {
     success: true,
     user: req.user,
   });
+}
+
+export async function forgotPasswordHandler(req, res, next) {
+  try {
+    const result = await requestPasswordReset({ email: req.body?.email });
+    return res.json(result);
+  } catch (error) {
+    return next(error);
+  }
+}
+
+export async function validateResetTokenHandler(req, res, next) {
+  try {
+    const result = await validatePasswordResetToken(req.params.token);
+    if (!result.valid) {
+      return res.status(400).json(result);
+    }
+    return res.json(result);
+  } catch (error) {
+    return next(error);
+  }
+}
+
+export async function resetPasswordHandler(req, res, next) {
+  try {
+    const result = await resetPasswordWithToken({
+      token: req.body?.token,
+      newPassword: req.body?.newPassword,
+    });
+    clearAuthCookie(res);
+    return res.json(result);
+  } catch (error) {
+    return next(error);
+  }
+}
+
+export async function changePasswordHandler(req, res, next) {
+  try {
+    const result = await changeUserPassword({
+      userId: req.user.id,
+      currentPassword: req.body?.currentPassword,
+      newPassword: req.body?.newPassword,
+    });
+    const token = signAuthToken({
+      userId: result.user._id.toString(),
+      role: result.user.role,
+      firmId: (result.user.firmId || result.user._id).toString(),
+    });
+    setAuthCookie(res, token);
+    const csrfToken = issueCsrfToken(res);
+    return res.json({
+      success: true,
+      message: result.message,
+      csrfToken,
+    });
+  } catch (error) {
+    return next(error);
+  }
 }

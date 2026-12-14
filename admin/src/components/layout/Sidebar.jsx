@@ -3,6 +3,7 @@ import {
   LayoutDashboard,
   Users,
   FileText,
+  ClipboardList,
   History,
   Settings,
   X,
@@ -14,6 +15,7 @@ export const SIDEBAR_NAV_ITEMS = [
   { to: '/', label: 'Overview', icon: LayoutDashboard, end: true },
   { to: '/clients', label: 'Clients', icon: Users },
   { to: '/documents', label: 'Documents', icon: FileText },
+  { to: '/admin/document-requests', label: 'Document Requests', icon: ClipboardList },
   { to: '/activity-logs', label: 'Activity Logs', icon: History },
   { to: '/settings', label: 'Settings', icon: Settings },
 ];

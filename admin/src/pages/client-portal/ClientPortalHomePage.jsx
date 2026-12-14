@@ -12,6 +12,7 @@ import {
   Building2,
 } from 'lucide-react';
 import { clientPortalService } from '../../services/clientPortalService';
+import { documentRequestService } from '../../services/documentRequestService';
 import { getCategoryMeta } from '../../services/documentService';
 import { useTaxora } from '../../context/TaxoraContext';
 import { StatCard } from '../../components/ui/StatCard';
@@ -23,6 +24,7 @@ import { formatDate, formatFileSize } from '../../utils/formatters';
 export function ClientPortalHomePage() {
   const { showToast } = useTaxora();
   const [dashboard, setDashboard] = useState(null);
+  const [reqSummary, setReqSummary] = useState(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
   const [previewDoc, setPreviewDoc] = useState(null);
@@ -30,10 +32,14 @@ export function ClientPortalHomePage() {
   useEffect(() => {
     let active = true;
     setLoading(true);
-    clientPortalService
-      .getDashboard()
-      .then((res) => {
-        if (active) setDashboard(res);
+    Promise.all([
+      clientPortalService.getDashboard(),
+      documentRequestService.listClientRequests({ page: 1, limit: 5 }).catch(() => null),
+    ])
+      .then(([res, reqRes]) => {
+        if (!active) return;
+        setDashboard(res);
+        if (reqRes?.summary) setReqSummary(reqRes.summary);
       })
       .catch((err) => {
         if (active) setError(err.message || 'Failed to load your dashboard.');
@@ -159,6 +165,42 @@ export function ClientPortalHomePage() {
           iconClassName="bg-amber-50 text-amber-600"
         />
       </div>
+
+      {/* Document Requests Widget */}
+      {reqSummary && (
+        <div className="rounded-2xl border border-slate-200/90 bg-white p-5 shadow-xs space-y-3">
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <div>
+              <h2 className="font-display text-base font-bold text-slate-900">
+                Document Requests
+              </h2>
+              <p className="text-xs text-slate-500">
+                Track pending requests, overdue items, and recent uploads for your CA firm.
+              </p>
+            </div>
+            <Link
+              to="/client/document-requests"
+              className="inline-flex items-center gap-1.5 rounded-xl bg-blue-600 px-3.5 py-2 text-xs font-semibold text-white hover:bg-blue-700"
+            >
+              Open Requests
+              <ArrowRight className="h-3.5 w-3.5" />
+            </Link>
+          </div>
+          <div className="flex flex-wrap items-center gap-2">
+            <Badge variant="amber">{reqSummary.pending} Pending</Badge>
+            <Badge variant="rose">{reqSummary.overdue} Overdue</Badge>
+            <Badge variant="rose">{reqSummary.revisionRequested} Revision Requested</Badge>
+            <Badge variant="blue">{reqSummary.submitted} Submitted</Badge>
+            <Badge variant="emerald">{reqSummary.approved} Approved</Badge>
+          </div>
+          {reqSummary.recentlySubmitted?.length > 0 && (
+            <div className="border-t border-slate-100 pt-2.5 text-xs text-slate-600">
+              <span className="font-semibold text-slate-700">Recently submitted: </span>
+              {reqSummary.recentlySubmitted.map((r) => r.title).join(', ')}
+            </div>
+          )}
+        </div>
+      )}
 
       {/* Recent Documents */}
       <div className="overflow-hidden rounded-2xl border border-slate-200/90 bg-white shadow-xs">

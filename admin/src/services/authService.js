@@ -44,4 +44,23 @@ export const authService = {
   async getMe() {
     return apiClient.get('/auth/me');
   },
+
+  async forgotPassword(email) {
+    await this.ensureCsrfToken();
+    return apiClient.post('/auth/forgot-password', { email });
+  },
+
+  async validateResetToken(token) {
+    return apiClient.get(`/auth/reset-password/${encodeURIComponent(token)}/validate`);
+  },
+
+  async resetPassword({ token, newPassword }) {
+    await this.ensureCsrfToken();
+    return apiClient.post('/auth/reset-password', { token, newPassword });
+  },
+
+  async changePassword({ currentPassword, newPassword }) {
+    await this.ensureCsrfToken();
+    return apiClient.post('/auth/change-password', { currentPassword, newPassword });
+  },
 };

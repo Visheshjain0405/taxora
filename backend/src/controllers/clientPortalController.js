@@ -14,7 +14,14 @@ import {
   getMyProfile,
   listMyDocuments,
 } from '../services/clientPortalDocumentService.js';
+import {
+  getUnreadNotificationCount,
+  getUserNotifications,
+  markAllNotificationsAsRead,
+  markNotificationAsRead,
+} from '../services/notificationService.js';
 import { issueCsrfToken } from '../utils/cookies.js';
+import { getClientFirmInfo } from '../services/firmSettingsService.js';
 
 export async function getPortalStatusHandler(req, res, next) {
   try {
@@ -142,6 +149,71 @@ export async function getClientPortalProfileHandler(req, res, next) {
   try {
     const profile = await getMyProfile({ user: req.user });
     return res.json({ success: true, profile });
+  } catch (error) {
+    return next(error);
+  }
+}
+
+export async function listClientNotificationsHandler(req, res, next) {
+  try {
+    const result = await getUserNotifications({
+      firmId: req.user.firmId,
+      recipientUserId: req.user.id,
+      page: req.query.page,
+      limit: req.query.limit,
+      status: req.query.status,
+      type: req.query.type,
+    });
+    return res.json({ success: true, ...result });
+  } catch (error) {
+    return next(error);
+  }
+}
+
+export async function getClientUnreadNotificationCountHandler(req, res, next) {
+  try {
+    const data = await getUnreadNotificationCount({
+      firmId: req.user.firmId,
+      recipientUserId: req.user.id,
+    });
+    return res.json({ success: true, data });
+  } catch (error) {
+    return next(error);
+  }
+}
+
+export async function markClientNotificationReadHandler(req, res, next) {
+  try {
+    const notification = await markNotificationAsRead({
+      firmId: req.user.firmId,
+      recipientUserId: req.user.id,
+      notificationId: req.params.notificationId,
+    });
+    return res.json({ success: true, notification });
+  } catch (error) {
+    return next(error);
+  }
+}
+
+export async function markAllClientNotificationsReadHandler(req, res, next) {
+  try {
+    const result = await markAllNotificationsAsRead({
+      firmId: req.user.firmId,
+      recipientUserId: req.user.id,
+    });
+    return res.json({ success: true, ...result });
+  } catch (error) {
+    return next(error);
+  }
+}
+
+export async function getClientFirmInfoHandler(req, res, next) {
+  try {
+    const firm = await getClientFirmInfo({
+      firmId: req.user.firmId,
+      clientId: req.user.clientId,
+    });
+    return res.json({ success: true, firm });
   } catch (error) {
     return next(error);
   }

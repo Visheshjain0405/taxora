@@ -3,22 +3,27 @@ import { NavLink, Outlet, useNavigate } from 'react-router-dom';
 import {
   LayoutDashboard,
   FileText,
+  ClipboardList,
   User,
   LogOut,
   Menu,
   X,
   ShieldCheck,
   ChevronDown,
+  Bell,
 } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
 import { BrandLogo } from '../BrandLogo';
 import { Dropdown } from '../ui/Dropdown';
 import { ToastContainer } from '../ui/ToastContainer';
+import { NotificationBell } from '../client-portal/NotificationBell';
 import { getInitials } from '../../utils/formatters';
 
 const CLIENT_NAV_ITEMS = [
   { to: '/client/portal', label: 'Overview', icon: LayoutDashboard, end: true },
   { to: '/client/documents', label: 'My Documents', icon: FileText },
+  { to: '/client/document-requests', label: 'Document Requests', icon: ClipboardList },
+  { to: '/client/notifications', label: 'Notifications', icon: Bell },
   { to: '/client/profile', label: 'My Profile', icon: User },
 ];
 
@@ -149,7 +154,9 @@ export function ClientPortalLayout() {
             </div>
           </div>
 
-          <Dropdown
+          <div className="flex items-center gap-2.5">
+            <NotificationBell />
+            <Dropdown
             widthClass="w-56"
             trigger={
               <button
@@ -201,6 +208,7 @@ export function ClientPortalLayout() {
               </button>
             </div>
           </Dropdown>
+          </div>
         </header>
 
         <main className="flex-1 px-4 py-6 sm:px-6 lg:px-8">

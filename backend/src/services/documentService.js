@@ -1,10 +1,17 @@
 import mongoose from 'mongoose';
 import { Document, DOCUMENT_CATEGORIES } from '../models/Document.js';
+import { DocumentRequestSubmission } from '../models/DocumentRequestSubmission.js';
 import { Client } from '../models/Client.js';
 import { logDocumentActivity } from './activityService.js';
 import * as storageService from './storageService.js';
 import { getPresignedUrlExpiry } from '../config/storage.js';
 import { validateUploadedFile } from '../utils/fileValidation.js';
+import {
+  notifyDocumentArchived,
+  notifyDocumentRestored,
+  notifyDocumentUpdated,
+  notifyDocumentUploaded,
+} from './notificationService.js';
 
 function assertValidObjectId(id, label = 'identifier') {
   if (!mongoose.Types.ObjectId.isValid(id)) {
@@ -280,11 +287,15 @@ export async function updateDocumentById({ user, id, payload = {} }) {
   }
 
   const writableFields = ['title', 'category', 'financialYear', 'assessmentYear', 'description'];
+  let hasMeaningfulChange = false;
   for (const field of writableFields) {
     if (payload[field] !== undefined) {
       let value = typeof payload[field] === 'string' ? payload[field].trim() : payload[field];
       if (field === 'category' && typeof value === 'string') {
         value = value.toUpperCase();
+      }
+      if ((doc[field] ?? '') !== (value ?? '')) {
+        hasMeaningfulChange = true;
       }
       doc[field] = value;
     }
@@ -305,6 +316,15 @@ export async function updateDocumentById({ user, id, payload = {} }) {
     client,
     details: `${doc.documentId}`,
   });
+
+  if (hasMeaningfulChange && doc.status === 'ACTIVE') {
+    await notifyDocumentUpdated({
+      firmId: user.firmId,
+      clientId: doc.clientId,
+      document: doc,
+      eventKey: `update:${doc._id}:${doc.updatedAt.getTime()}`,
+    });
+  }
 
   await doc.populate('clientId', 'clientId fullName companyName clientType status');
   await doc.populate('uploadedBy', 'name role');
@@ -345,6 +365,13 @@ export async function archiveDocumentById({ user, id }) {
       client,
       details: `${doc.documentId}`,
     });
+
+    await notifyDocumentArchived({
+      firmId: user.firmId,
+      clientId: doc.clientId,
+      document: doc,
+      eventKey: `archive:${doc._id}:${doc.updatedAt.getTime()}`,
+    });
   }
 
   await doc.populate('clientId', 'clientId fullName companyName clientType status');
@@ -382,6 +409,13 @@ export async function restoreDocumentById({ user, id }) {
       document: doc,
       client,
       details: `${doc.documentId}`,
+    });
+
+    await notifyDocumentRestored({
+      firmId: user.firmId,
+      clientId: doc.clientId,
+      document: doc,
+      eventKey: `restore:${doc._id}:${doc.updatedAt.getTime()}`,
     });
   }
 
@@ -494,6 +528,13 @@ export async function uploadDocumentFile({ user, id, file, storage = storageServ
       document: doc,
       client,
       details: `${doc.documentId} · ${validated.sanitizedName} (${file.size} bytes)`,
+    });
+
+    await notifyDocumentUploaded({
+      firmId: user.firmId,
+      clientId: client._id,
+      document: doc,
+      eventKey: `upload:${doc._id}:${doc.checksum || doc.uploadedAt.getTime()}`,
     });
 
     await doc.populate('clientId', 'clientId fullName companyName clientType status');
@@ -683,7 +724,13 @@ export async function deleteDocumentFile({ user, id, storage = storageService })
 
   const previousFileName = doc.fileName;
   if (doc.storageKey) {
-    await storage.deleteFile(doc.storageKey);
+    const [otherDocRef, submissionRef] = await Promise.all([
+      Document.exists({ _id: { $ne: doc._id }, storageKey: doc.storageKey }),
+      DocumentRequestSubmission.exists({ storageKey: doc.storageKey }),
+    ]);
+    if (!otherDocRef && !submissionRef) {
+      await storage.deleteFile(doc.storageKey);
+    }
   }
 
   doc.storageProvider = null;

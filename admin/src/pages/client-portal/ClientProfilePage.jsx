@@ -7,25 +7,33 @@ import {
   MapPin,
   CreditCard,
   ShieldCheck,
+  Globe,
 } from 'lucide-react';
 import { clientPortalService } from '../../services/clientPortalService';
 import { PageHeader } from '../../components/ui/PageHeader';
 import { StatusBadge } from '../../components/ui/StatusBadge';
 import { Badge } from '../../components/ui/Badge';
 import { formatDateTime, getInitials } from '../../utils/formatters';
+import { ChangePasswordCard } from '../../components/auth/ChangePasswordCard';
 
 export function ClientProfilePage() {
   const [profile, setProfile] = useState(null);
+  const [firmInfo, setFirmInfo] = useState(null);
+  const [logoFailed, setLogoFailed] = useState(false);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
 
   useEffect(() => {
     let active = true;
     setLoading(true);
-    clientPortalService
-      .getMyProfile()
-      .then((res) => {
-        if (active) setProfile(res.profile);
+    Promise.all([
+      clientPortalService.getMyProfile(),
+      clientPortalService.getFirmInfo().catch(() => null),
+    ])
+      .then(([profileRes, firmRes]) => {
+        if (!active) return;
+        setProfile(profileRes.profile);
+        setFirmInfo(firmRes?.firm || null);
       })
       .catch((err) => {
         if (active) setError(err.message || 'Unable to load your profile.');
@@ -143,6 +151,80 @@ export function ClientProfilePage() {
           administrator.
         </p>
       </div>
+
+      {firmInfo && (
+        <div className="rounded-2xl border border-slate-200/90 bg-white p-6 shadow-xs">
+          <div className="flex items-center gap-4 border-b border-slate-100 pb-5">
+            {firmInfo.logoUrl && !logoFailed ? (
+              <img
+                src={firmInfo.logoUrl}
+                alt={`${firmInfo.firmName} logo`}
+                onError={() => setLogoFailed(true)}
+                className="h-12 w-12 shrink-0 rounded-xl border border-slate-200 object-contain bg-white p-1"
+              />
+            ) : (
+              <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-blue-50 text-blue-600">
+                <Building2 className="h-6 w-6" />
+              </div>
+            )}
+            <div>
+              <p className="text-xs font-semibold uppercase tracking-wider text-slate-400">
+                Your CA Firm
+              </p>
+              <h3 className="font-display text-lg font-bold text-slate-900">
+                {firmInfo.firmName}
+              </h3>
+            </div>
+          </div>
+
+          <div className="mt-5 grid gap-4 sm:grid-cols-2">
+            <div className="rounded-xl bg-slate-50/80 p-4">
+              <p className="flex items-center gap-1.5 text-xs font-semibold text-slate-500">
+                <Mail className="h-3.5 w-3.5" /> Firm Contact Email
+              </p>
+              <p className="mt-1 truncate text-sm font-medium text-slate-900">
+                {firmInfo.email || 'Not configured'}
+              </p>
+            </div>
+
+            <div className="rounded-xl bg-slate-50/80 p-4">
+              <p className="flex items-center gap-1.5 text-xs font-semibold text-slate-500">
+                <Phone className="h-3.5 w-3.5" /> Firm Phone
+              </p>
+              <p className="mt-1 text-sm font-medium text-slate-900">
+                {firmInfo.phone || 'Not configured'}
+              </p>
+            </div>
+
+            <div className="rounded-xl bg-slate-50/80 p-4 sm:col-span-2">
+              <p className="flex items-center gap-1.5 text-xs font-semibold text-slate-500">
+                <MapPin className="h-3.5 w-3.5" /> Office Address
+              </p>
+              <p className="mt-1 text-sm font-medium text-slate-900">
+                {firmInfo.address || 'Not configured'}
+              </p>
+            </div>
+
+            {firmInfo.website && /^https?:\/\//i.test(firmInfo.website) && (
+              <div className="rounded-xl bg-slate-50/80 p-4 sm:col-span-2">
+                <p className="flex items-center gap-1.5 text-xs font-semibold text-slate-500">
+                  <Globe className="h-3.5 w-3.5" /> Website
+                </p>
+                <a
+                  href={firmInfo.website}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="mt-1 inline-block text-sm font-medium text-blue-600 hover:underline"
+                >
+                  {firmInfo.website}
+                </a>
+              </div>
+            )}
+          </div>
+        </div>
+      )}
+
+      <ChangePasswordCard />
     </div>
   );
 }

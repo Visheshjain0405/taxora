@@ -36,6 +36,17 @@ export async function authenticate(req, res, next) {
       });
     }
 
+    if (user.passwordChangedAt && decoded.iat) {
+      const changedAtSeconds = Math.floor(user.passwordChangedAt.getTime() / 1000);
+      if (decoded.iat < changedAtSeconds) {
+        clearAuthCookie(res);
+        return res.status(401).json({
+          success: false,
+          message: 'Session expired due to password change. Please log in again.',
+        });
+      }
+    }
+
     if (user.role === 'CLIENT') {
       if (!user.clientId) {
         clearAuthCookie(res);

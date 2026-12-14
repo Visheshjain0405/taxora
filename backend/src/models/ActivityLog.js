@@ -3,6 +3,9 @@ import mongoose from 'mongoose';
 export const ACTIVITY_ACTION_TYPES = [
   'ADMIN_LOGIN',
   'ADMIN_LOGOUT',
+  'PASSWORD_RESET_REQUESTED',
+  'PASSWORD_RESET_COMPLETED',
+  'PASSWORD_CHANGED',
   'CREATE_CLIENT',
   'UPDATE_CLIENT',
   'STATUS_CLIENT',
@@ -31,6 +34,17 @@ export const ACTIVITY_ACTION_TYPES = [
   'CLIENT_PORTAL_DOCUMENT_PREVIEWED',
   'CLIENT_PORTAL_DOCUMENT_DOWNLOADED',
   'CLIENT_PORTAL_PROFILE_VIEWED',
+  'DOCUMENT_REQUEST_CREATED',
+  'DOCUMENT_REQUEST_UPDATED',
+  'DOCUMENT_REQUEST_CANCELLED',
+  'DOCUMENT_REQUEST_SUBMITTED',
+  'DOCUMENT_SUBMISSION_APPROVED',
+  'DOCUMENT_SUBMISSION_REJECTED',
+  'DOCUMENT_REVISION_REQUESTED',
+  'REMINDER_SETTINGS_UPDATED',
+  'MANUAL_REMINDER_SENT',
+  'AUTO_REMINDER_SENT',
+  'REMINDER_DELIVERY_FAILED',
 ];
 
 const activityLogSchema = new mongoose.Schema(
@@ -79,6 +93,16 @@ const activityLogSchema = new mongoose.Schema(
       type: String,
       trim: true,
       default: '',
+    },
+    requestId: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: 'DocumentRequest',
+      default: null,
+    },
+    submissionId: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: 'DocumentRequestSubmission',
+      default: null,
     },
     clientId: {
       type: mongoose.Schema.Types.ObjectId,

@@ -53,4 +53,26 @@ export const clientPortalService = {
   async getMyProfile() {
     return apiClient.get('/client-portal/profile');
   },
+
+  async getNotifications({ page = 1, limit = 20, status = 'all', type = '' } = {}) {
+    const params = { page, limit, status };
+    if (type) params.type = type;
+    return apiClient.get('/client-portal/notifications', { params });
+  },
+
+  async getUnreadNotificationCount() {
+    return apiClient.get('/client-portal/notifications/unread-count');
+  },
+
+  async markNotificationAsRead(notificationId) {
+    return apiClient.patch(`/client-portal/notifications/${notificationId}/read`);
+  },
+
+  async markAllNotificationsAsRead() {
+    return apiClient.patch('/client-portal/notifications/read-all');
+  },
+
+  async getFirmInfo() {
+    return apiClient.get('/client-portal/firm-info');
+  },
 };

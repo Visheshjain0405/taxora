@@ -11,6 +11,8 @@ import activityRoutes from './routes/activityRoutes.js';
 import clientInvitationRoutes from './routes/clientInvitationRoutes.js';
 import clientPortalRoutes from './routes/clientPortalRoutes.js';
 import settingsRoutes from './routes/settingsRoutes.js';
+import documentRequestRoutes from './routes/documentRequestRoutes.js';
+import { startReminderScheduler } from './services/reminderScheduler.js';
 import { isOriginAllowed } from './utils/origins.js';
 
 dotenv.config({ path: new URL('../.env', import.meta.url) });
@@ -54,6 +56,7 @@ app.use('/api/activity-logs', activityRoutes);
 app.use('/api/client-invitations', clientInvitationRoutes);
 app.use('/api/client-portal', clientPortalRoutes);
 app.use('/api/settings', settingsRoutes);
+app.use('/api/document-requests', documentRequestRoutes);
 
 // 404 handler
 app.use((_req, res) => {
@@ -100,6 +103,7 @@ process.on('uncaughtException', (err) => {
 async function startServer() {
   try {
     await connectDatabase();
+    startReminderScheduler();
     app.listen(PORT, () => {
       console.log(`Taxora Backend running on http://localhost:${PORT}`);
     });

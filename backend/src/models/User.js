@@ -39,6 +39,18 @@ const userSchema = new mongoose.Schema(
       ref: 'Client',
       default: null,
     },
+    designation: {
+      type: String,
+      trim: true,
+      maxlength: [100, 'Designation cannot exceed 100 characters'],
+      default: '',
+    },
+    phone: {
+      type: String,
+      trim: true,
+      maxlength: [30, 'Phone cannot exceed 30 characters'],
+      default: '',
+    },
     status: {
       type: String,
       enum: ['ACTIVE', 'INACTIVE'],

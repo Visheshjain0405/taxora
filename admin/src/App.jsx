@@ -10,16 +10,21 @@ import { AdminLayout } from './components/layout/AdminLayout';
 import { ClientPortalLayout } from './components/layout/ClientPortalLayout';
 import { LoginPage } from './pages/auth/LoginPage';
 import { SetupPage } from './pages/auth/SetupPage';
+import { ForgotPasswordPage } from './pages/auth/ForgotPasswordPage';
+import { ResetPasswordPage } from './pages/auth/ResetPasswordPage';
 import { ClientLoginPage } from './pages/client-portal/ClientLoginPage';
 import { AcceptInvitationPage } from './pages/client-portal/AcceptInvitationPage';
 import { ClientPortalHomePage } from './pages/client-portal/ClientPortalHomePage';
 import { ClientDocumentsPage } from './pages/client-portal/ClientDocumentsPage';
+import { ClientDocumentRequestsPage } from './pages/client-portal/ClientDocumentRequestsPage';
+import { ClientNotificationsPage } from './pages/client-portal/ClientNotificationsPage';
 import { ClientProfilePage } from './pages/client-portal/ClientProfilePage';
 import { DashboardPage } from './pages/DashboardPage';
 import { ClientsPage } from './pages/ClientsPage';
 import { ClientDetailsPage } from './pages/ClientDetailsPage';
 import { DocumentsPage } from './pages/DocumentsPage';
 import { DocumentDetailsPage } from './pages/DocumentDetailsPage';
+import { DocumentRequestsPage } from './pages/DocumentRequestsPage';
 import { ActivityLogsPage } from './pages/ActivityLogsPage';
 import { SettingsPage } from './pages/SettingsPage';
 
@@ -29,6 +34,9 @@ export default function App() {
       <TaxoraProvider>
         <BrowserRouter>
           <Routes>
+            <Route path="/forgot-password" element={<ForgotPasswordPage />} />
+            <Route path="/reset-password/:token" element={<ResetPasswordPage />} />
+
             <Route element={<GuestRoute />}>
               <Route path="/login" element={<LoginPage />} />
               <Route path="/setup" element={<SetupPage />} />
@@ -40,6 +48,8 @@ export default function App() {
               <Route element={<ClientPortalLayout />}>
                 <Route path="/client/portal" element={<ClientPortalHomePage />} />
                 <Route path="/client/documents" element={<ClientDocumentsPage />} />
+                <Route path="/client/document-requests" element={<ClientDocumentRequestsPage />} />
+                <Route path="/client/notifications" element={<ClientNotificationsPage />} />
                 <Route path="/client/profile" element={<ClientProfilePage />} />
               </Route>
             </Route>
@@ -51,8 +61,11 @@ export default function App() {
                 <Route path="/clients/:id" element={<ClientDetailsPage />} />
                 <Route path="/documents" element={<DocumentsPage />} />
                 <Route path="/documents/:id" element={<DocumentDetailsPage />} />
+                <Route path="/admin/document-requests" element={<DocumentRequestsPage />} />
+                <Route path="/document-requests" element={<DocumentRequestsPage />} />
                 <Route path="/activity-logs" element={<ActivityLogsPage />} />
                 <Route path="/settings" element={<SettingsPage />} />
+                <Route path="/admin/settings" element={<SettingsPage />} />
               </Route>
             </Route>
 

@@ -267,8 +267,8 @@ export async function inviteClientToPortal({ user, clientId, emailTransport = nu
     },
   };
 
-  // Safe development-only URL retrieval when email delivery is not configured or failed
-  if (process.env.NODE_ENV !== 'production' && !emailSent) {
+  // Safe development-only URL retrieval (never exposed in production)
+  if (process.env.NODE_ENV !== 'production') {
     response.devInvitationUrl = activationUrl;
   }
 

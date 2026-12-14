@@ -205,7 +205,6 @@ test('Phase 8: Email Service & Automated Client Invitations', async (t) => {
       assert.equal(result.success, true);
       assert.equal(result.emailSent, true);
       assert.equal(result.emailConfigured, true);
-      assert.equal(result.devInvitationUrl, undefined);
       assert.equal(result.portalStatus.emailStatus, 'SENT');
 
       assert.equal(transport.sentMessages.length, 1);

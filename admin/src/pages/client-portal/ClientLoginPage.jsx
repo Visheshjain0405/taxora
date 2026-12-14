@@ -99,12 +99,20 @@ export function ClientLoginPage() {
             </div>
 
             <div>
-              <label
-                htmlFor="client-password"
-                className="block text-xs font-semibold text-slate-700"
-              >
-                Password
-              </label>
+              <div className="flex items-center justify-between">
+                <label
+                  htmlFor="client-password"
+                  className="block text-xs font-semibold text-slate-700"
+                >
+                  Password
+                </label>
+                <Link
+                  to="/forgot-password?portal=client"
+                  className="text-xs font-semibold text-blue-600 hover:underline"
+                >
+                  Forgot Password?
+                </Link>
+              </div>
               <div className="relative mt-1">
                 <Lock className="pointer-events-none absolute top-1/2 left-3.5 h-4 w-4 -translate-y-1/2 text-slate-400" />
                 <input

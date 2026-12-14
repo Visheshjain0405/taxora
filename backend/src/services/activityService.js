@@ -96,6 +96,36 @@ export async function logDocumentActivity({
   }
 }
 
+export async function logRequestActivity({
+  firmId,
+  user,
+  action,
+  actionType,
+  client,
+  request,
+  submissionId = null,
+  details = '',
+}) {
+  try {
+    await ActivityLog.create({
+      firmId,
+      userId: user.id,
+      userName: user.name,
+      userEmail: user.email || '',
+      userRole: user.role,
+      action,
+      actionType,
+      clientId: client?._id || request?.clientId || null,
+      clientName: client?.fullName || '—',
+      requestId: request?._id || null,
+      submissionId: submissionId || null,
+      details,
+    });
+  } catch (error) {
+    console.error('[ActivityLog Error]', error.message);
+  }
+}
+
 export async function getClientRecentActivity({ firmId, clientObjectId, limit = 10 }) {
   return ActivityLog.find({ firmId, clientId: clientObjectId })
     .sort({ createdAt: -1 })
