@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { NavLink, Outlet, useNavigate } from 'react-router-dom';
 import {
   LayoutDashboard,
@@ -13,6 +13,7 @@ import {
   Bell,
 } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
+import { documentRequestService } from '../../services/documentRequestService';
 import { BrandLogo } from '../BrandLogo';
 import { Dropdown } from '../ui/Dropdown';
 import { ToastContainer } from '../ui/ToastContainer';
@@ -29,11 +30,34 @@ const CLIENT_NAV_ITEMS = [
 
 export function ClientPortalLayout() {
   const [sidebarOpen, setSidebarOpen] = useState(false);
+  const [pendingRequestCount, setPendingRequestCount] = useState(0);
   const { user, logout } = useAuth();
   const navigate = useNavigate();
 
   const clientName = user?.name || 'Client';
   const clientEmail = user?.email || '';
+
+  const loadRequestCount = useCallback(async () => {
+    try {
+      const res = await documentRequestService.listClientRequests({ page: 1, limit: 1 });
+      const s = res?.summary || {};
+      const count = (s.pending || 0) + (s.overdue || 0) + (s.revisionRequested || 0);
+      setPendingRequestCount(count);
+    } catch {
+      // Ignore sidebar badge fetch errors silently
+    }
+  }, []);
+
+  useEffect(() => {
+    loadRequestCount();
+    const handleRefresh = () => loadRequestCount();
+    window.addEventListener('taxora:requests-updated', handleRefresh);
+    window.addEventListener('focus', handleRefresh);
+    return () => {
+      window.removeEventListener('taxora:requests-updated', handleRefresh);
+      window.removeEventListener('focus', handleRefresh);
+    };
+  }, [loadRequestCount]);
 
   const handleLogout = async () => {
     await logout();
@@ -85,7 +109,18 @@ export function ClientPortalLayout() {
                     isActive ? 'text-blue-600' : 'text-slate-400 group-hover:text-slate-600'
                   }`}
                 />
-                <span>{label}</span>
+                <span className="flex-1">{label}</span>
+                {to === '/client/document-requests' && pendingRequestCount > 0 && (
+                  <span
+                    className={`inline-flex min-w-[20px] items-center justify-center rounded-full px-1.5 py-0.5 text-[11px] font-bold leading-none ${
+                      isActive
+                        ? 'bg-blue-600 text-white'
+                        : 'bg-blue-100 text-blue-700'
+                    }`}
+                  >
+                    {pendingRequestCount > 99 ? '99+' : pendingRequestCount}
+                  </span>
+                )}
               </>
             )}
           </NavLink>

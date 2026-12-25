@@ -7,6 +7,7 @@ import { connectDatabase } from '../config/database.js';
 import { User } from '../models/User.js';
 import { Client } from '../models/Client.js';
 import { FirmSettings } from '../models/FirmSettings.js';
+import { Firm } from '../models/Firm.js';
 import { DocumentRequest } from '../models/DocumentRequest.js';
 import { DocumentRequestReminder } from '../models/DocumentRequestReminder.js';
 import { Notification } from '../models/Notification.js';
@@ -106,7 +107,16 @@ test('Phase 13: Admin-Controlled Automated Document Request Reminders', async (t
   let portalUser;
   const createdReqIds = [];
 
+  await Firm.create({
+    _id: testFirmId,
+    firmCode: `REM_${Date.now()}`,
+    firmName: 'Reminder Test Firm',
+    email: `remfirm.${Date.now()}@taxoratest.in`,
+    status: 'ACTIVE',
+  });
+
   t.after(async () => {
+    await Firm.deleteOne({ _id: testFirmId });
     if (createdReqIds.length) {
       await DocumentRequestReminder.deleteMany({ documentRequestId: { $in: createdReqIds } });
       await DocumentRequest.deleteMany({ _id: { $in: createdReqIds } });

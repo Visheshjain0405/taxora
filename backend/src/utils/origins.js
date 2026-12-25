@@ -1,5 +1,9 @@
 export function getAllowedOrigins() {
-  const combined = [process.env.CLIENT_URL, process.env.FRONTEND_URL]
+  const combined = [
+    process.env.CLIENT_URL,
+    process.env.FRONTEND_URL,
+    process.env.SUPER_ADMIN_URL,
+  ]
     .filter(Boolean)
     .join(',');
 
@@ -9,7 +13,7 @@ export function getAllowedOrigins() {
     .filter(Boolean);
 
   if (origins.length === 0) {
-    return ['http://localhost:5173', 'http://localhost:5174'];
+    return ['http://localhost:5173', 'http://localhost:5174', 'http://localhost:5175'];
   }
 
   return Array.from(new Set(origins));

@@ -14,12 +14,35 @@ import {
   validatePasswordResetToken,
 } from '../services/passwordService.js';
 import {
+  acceptAdminInvitation,
+  validateAdminInvitationToken,
+} from '../services/superAdminFirmService.js';
+import {
   AUTH_COOKIE_NAME,
   clearAuthCookie,
   issueCsrfToken,
   setAuthCookie,
 } from '../utils/cookies.js';
 import { isValidEmail, sanitizeUser, validatePasswordStrength } from '../utils/validation.js';
+
+export async function validateAdminInviteHandler(req, res, next) {
+  try {
+    const result = await validateAdminInvitationToken(req.params.token);
+    res.json({ success: true, ...result });
+  } catch (error) {
+    next(error);
+  }
+}
+
+export async function acceptAdminInviteHandler(req, res, next) {
+  try {
+    const { token, password, confirmPassword } = req.body || {};
+    const result = await acceptAdminInvitation({ token, password, confirmPassword });
+    res.json({ success: true, ...result });
+  } catch (error) {
+    next(error);
+  }
+}
 
 export function getCsrfToken(_req, res) {
   const csrfToken = issueCsrfToken(res);

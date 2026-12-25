@@ -146,7 +146,7 @@ export async function createNotification({
   const { client, portalUser } = recipient;
 
   if (eventKey) {
-    const existing = await Notification.findOne({ eventKey }).lean();
+    const existing = await Notification.findOne({ firmId, eventKey }).lean();
     if (existing) {
       return toNotificationDTO(existing);
     }
@@ -171,7 +171,7 @@ export async function createNotification({
   } catch (err) {
     // Handle concurrent duplicate eventKey gracefully
     if (err?.code === 11000 && eventKey) {
-      const existing = await Notification.findOne({ eventKey }).lean();
+      const existing = await Notification.findOne({ firmId, eventKey }).lean();
       return existing ? toNotificationDTO(existing) : null;
     }
     throw err;
@@ -334,7 +334,7 @@ async function createRequestNotification({
     for (const admin of admins) {
       const adminEventKey = eventKey ? `${eventKey}:admin:${admin._id}` : null;
       if (adminEventKey) {
-        const existing = await Notification.findOne({ eventKey: adminEventKey }).lean();
+        const existing = await Notification.findOne({ firmId, eventKey: adminEventKey }).lean();
         if (existing) {
           results.push(toNotificationDTO(existing));
           continue;
@@ -359,7 +359,7 @@ async function createRequestNotification({
         });
       } catch (err) {
         if (err?.code === 11000 && adminEventKey) {
-          const existing = await Notification.findOne({ eventKey: adminEventKey }).lean();
+          const existing = await Notification.findOne({ firmId, eventKey: adminEventKey }).lean();
           if (existing) results.push(toNotificationDTO(existing));
           continue;
         }
@@ -438,7 +438,7 @@ async function createRequestNotification({
   let notification = null;
   if (isActivePortalUser) {
     if (eventKey) {
-      const existing = await Notification.findOne({ eventKey }).lean();
+      const existing = await Notification.findOne({ firmId, eventKey }).lean();
       if (existing) return toNotificationDTO(existing);
     }
 
@@ -459,7 +459,7 @@ async function createRequestNotification({
       });
     } catch (err) {
       if (err?.code === 11000 && eventKey) {
-        const existing = await Notification.findOne({ eventKey }).lean();
+        const existing = await Notification.findOne({ firmId, eventKey }).lean();
         return existing ? toNotificationDTO(existing) : null;
       }
       throw err;

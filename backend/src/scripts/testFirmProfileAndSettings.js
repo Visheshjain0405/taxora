@@ -176,7 +176,7 @@ test('Phase 11: Firm Profile, Settings & Client Portal Firm Info', async (t) => 
 
     const storageRes = await adminSession.request('/settings/storage-status');
     assert.equal(storageRes.status, 200);
-    assert.equal(storageRes.data.storage.provider, 'BACKBLAZE_B2');
+    assert.equal(storageRes.data.storage.provider, 'GOOGLE_CLOUD_STORAGE');
     assert.equal(typeof storageRes.data.storage.totalBytes, 'number');
   });
 

@@ -32,6 +32,8 @@ const userSchema = new mongoose.Schema(
     },
     firmId: {
       type: mongoose.Schema.Types.ObjectId,
+      ref: 'Firm',
+      required: [true, 'Firm ID is required'],
       index: true,
     },
     clientId: {
@@ -104,9 +106,6 @@ userSchema.index(
 );
 
 userSchema.pre('save', async function hashPassword(next) {
-  if (!this.firmId) {
-    this.firmId = this._id;
-  }
   if (!this.isModified('password') || !this.password) return next();
   const salt = await bcrypt.genSalt(12);
   this.password = await bcrypt.hash(this.password, salt);

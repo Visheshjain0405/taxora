@@ -258,7 +258,7 @@ export async function getFirmStorageStatus(firmId) {
   }
 
   return {
-    provider: 'BACKBLAZE_B2',
+    provider: 'GOOGLE_CLOUD_STORAGE',
     configured: storageCheck.configured,
     reachable: storageCheck.reachable,
     totalFiles: activeFiles + archivedFiles,

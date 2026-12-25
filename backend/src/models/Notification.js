@@ -126,7 +126,7 @@ notificationSchema.index({ recipientUserId: 1, createdAt: -1 });
 notificationSchema.index({ firmId: 1, recipientUserId: 1, isRead: 1, createdAt: -1 });
 notificationSchema.index({ firmId: 1, clientId: 1, createdAt: -1 });
 notificationSchema.index(
-  { eventKey: 1 },
+  { firmId: 1, eventKey: 1 },
   {
     unique: true,
     partialFilterExpression: { eventKey: { $type: 'string' } },

@@ -1,35 +1,31 @@
 import crypto from 'node:crypto';
 import fs from 'node:fs';
 import {
-  DeleteObjectCommand,
-  GetObjectCommand,
-  HeadBucketCommand,
-  HeadObjectCommand,
-} from '@aws-sdk/client-s3';
-import { Upload } from '@aws-sdk/lib-storage';
-import { getSignedUrl } from '@aws-sdk/s3-request-presigner';
-import {
-  getS3Client,
-  getStorageConfig,
+  getGcsBucket,
+  getSignedUrlExpiry,
   isStorageConfigured,
 } from '../config/storage.js';
+
+export const STORAGE_PROVIDER = 'GOOGLE_CLOUD_STORAGE';
 
 export function buildObjectKey({ firmId, clientId, documentId, extension }) {
   const randomId = crypto.randomBytes(16).toString('hex');
   const safeExt = String(extension || '').replace(/[^a-z0-9]/gi, '').toLowerCase();
-  const baseKey = `firms/${firmId}/clients/${clientId}/documents/${documentId}/${randomId}.${safeExt}`;
-  const { keyPrefix } = getStorageConfig();
-  return keyPrefix ? `${keyPrefix}/${baseKey}` : baseKey;
+  const extSuffix = safeExt ? `.${safeExt}` : '';
+
+  if (clientId) {
+    return `firms/${firmId}/clients/${clientId}/documents/${documentId}/${randomId}${extSuffix}`;
+  }
+  return `firms/${firmId}/documents/${documentId}/${randomId}${extSuffix}`;
 }
 
 function normalizeStorageError(error, operation) {
-  const httpStatus = error?.$metadata?.httpStatusCode || error?.statusCode || 502;
-  const code = error?.Code || error?.code || error?.name || 'StorageError';
-  const rawMessage = error?.message || 'Backblaze B2 storage operation failed.';
+  const httpStatus = Number(error?.code || error?.statusCode) || 502;
+  const code = error?.errors?.[0]?.reason || error?.code || error?.name || 'StorageError';
+  const rawMessage = error?.message || 'Google Cloud Storage operation failed.';
 
-  console.error('[Storage Error]', {
+  console.error('[GCS Storage Error]', {
     operation,
-    name: error?.name,
     code,
     httpStatus,
     message: rawMessage,
@@ -41,17 +37,39 @@ function normalizeStorageError(error, operation) {
   return wrapped;
 }
 
-export async function checkStorageConfiguration() {
-  if (!isStorageConfigured()) {
+export function assertStorageKeyBelongsToFirm(storageKey, expectedFirmId) {
+  if (!expectedFirmId) return;
+  const key = String(storageKey || '');
+  const firmSegment = `firms/${String(expectedFirmId)}/`;
+
+  if (!key.startsWith(firmSegment) || key.includes('..')) {
+    const err = new Error('Storage object does not belong to the authorized firm.');
+    err.statusCode = 403;
+    throw err;
+  }
+}
+
+export async function checkStorageConfiguration(bucketOverride = null) {
+  if (!bucketOverride && !isStorageConfigured()) {
     return { configured: false, reachable: false };
   }
   try {
-    const client = getS3Client();
-    const { bucketName } = getStorageConfig();
-    await client.send(new HeadBucketCommand({ Bucket: bucketName }));
+    const bucket = bucketOverride || getGcsBucket();
+    await bucket.getFiles({ maxResults: 1 });
     return { configured: true, reachable: true };
   } catch {
     return { configured: true, reachable: false };
+  }
+}
+
+export async function objectExists(storageKey, expectedFirmId = null, bucketOverride = null) {
+  assertStorageKeyBelongsToFirm(storageKey, expectedFirmId);
+  try {
+    const bucket = bucketOverride || getGcsBucket();
+    const [exists] = await bucket.file(storageKey).exists();
+    return Boolean(exists);
+  } catch (error) {
+    throw normalizeStorageError(error, 'objectExists');
   }
 }
 
@@ -62,59 +80,55 @@ export async function uploadFile({
   clientId,
   documentId,
   extension,
+  bucketOverride = null,
 }) {
-  const client = getS3Client();
-  const { bucketName } = getStorageConfig();
+  const bucket = bucketOverride || getGcsBucket();
   const storageKey = buildObjectKey({ firmId, clientId, documentId, extension });
+  const gcsFile = bucket.file(storageKey);
 
-  const fileStream = fs.createReadStream(filePath);
-  fileStream.on('error', (streamErr) => {
-    console.error('[Storage Stream Error]', streamErr.message);
+  const readStream = fs.createReadStream(filePath);
+  const writeStream = gcsFile.createWriteStream({
+    resumable: false,
+    contentType,
+    metadata: {
+      contentType,
+    },
   });
 
   try {
-    const uploader = new Upload({
-      client,
-      params: {
-        Bucket: bucketName,
-        Key: storageKey,
-        Body: fileStream,
-        ContentType: contentType,
-        // Explicitly keep private; never set public-read ACL
-      },
-      queueSize: 4,
-      partSize: 5 * 1024 * 1024,
-      leavePartsOnError: false,
+    await new Promise((resolve, reject) => {
+      readStream.on('error', reject);
+      writeStream.on('error', reject);
+      writeStream.on('finish', resolve);
+      readStream.pipe(writeStream);
     });
-
-    await uploader.done();
 
     return {
       storageKey,
-      storageProvider: 'BACKBLAZE_B2',
+      storageProvider: STORAGE_PROVIDER,
     };
   } catch (error) {
+    // Clean up any partial object on failure
+    await gcsFile.delete({ ignoreNotFound: true }).catch(() => {});
     throw normalizeStorageError(error, 'uploadFile');
   } finally {
-    fileStream.destroy();
+    readStream.destroy();
+    if (!writeStream.destroyed) {
+      writeStream.destroy();
+    }
   }
 }
 
-export async function getFileMetadata(storageKey) {
+export async function getFileMetadata(storageKey, expectedFirmId = null, bucketOverride = null) {
+  assertStorageKeyBelongsToFirm(storageKey, expectedFirmId);
   try {
-    const client = getS3Client();
-    const { bucketName } = getStorageConfig();
-    const res = await client.send(
-      new HeadObjectCommand({
-        Bucket: bucketName,
-        Key: storageKey,
-      })
-    );
+    const bucket = bucketOverride || getGcsBucket();
+    const [metadata] = await bucket.file(storageKey).getMetadata();
     return {
-      contentType: res.ContentType,
-      contentLength: res.ContentLength,
-      lastModified: res.LastModified,
-      eTag: res.ETag,
+      contentType: metadata?.contentType || null,
+      contentLength: metadata?.size !== undefined ? Number(metadata.size) : null,
+      lastModified: metadata?.updated || null,
+      eTag: metadata?.etag || null,
     };
   } catch (error) {
     throw normalizeStorageError(error, 'getFileMetadata');
@@ -125,64 +139,89 @@ export async function createDownloadUrl({
   storageKey,
   fileName,
   contentType,
-  expiresInSeconds = 60,
+  expiresInSeconds = getSignedUrlExpiry(),
   disposition = 'attachment',
+  expectedFirmId = null,
+  bucketOverride = null,
 }) {
+  assertStorageKeyBelongsToFirm(storageKey, expectedFirmId);
   try {
-    const client = getS3Client();
-    const { bucketName } = getStorageConfig();
+    const bucket = bucketOverride || getGcsBucket();
+    const gcsFile = bucket.file(storageKey);
     const safeName = String(fileName || 'document').replace(/["\r\n]/g, '_');
     const safeDisposition = disposition === 'inline' ? 'inline' : 'attachment';
+    const safeExpiry =
+      Number.isFinite(expiresInSeconds) && expiresInSeconds > 0
+        ? expiresInSeconds
+        : getSignedUrlExpiry();
 
-    const command = new GetObjectCommand({
-      Bucket: bucketName,
-      Key: storageKey,
-      ResponseContentDisposition: `${safeDisposition}; filename="${safeName}"`,
-      ...(contentType ? { ResponseContentType: contentType } : {}),
-    });
-
-    const signedUrl = await getSignedUrl(client, command, {
-      expiresIn: expiresInSeconds,
+    const [signedUrl] = await gcsFile.getSignedUrl({
+      version: 'v4',
+      action: 'read',
+      expires: Date.now() + safeExpiry * 1000,
+      responseDisposition: `${safeDisposition}; filename="${safeName}"`,
+      ...(contentType ? { responseType: contentType } : {}),
     });
 
     return {
       downloadUrl: signedUrl,
-      expiresIn: expiresInSeconds,
+      expiresIn: safeExpiry,
     };
   } catch (error) {
     throw normalizeStorageError(error, 'createDownloadUrl');
   }
 }
 
-export async function getFileTextPreview(storageKey, maxBytes = 256 * 1024) {
+export async function getFileTextPreview(
+  storageKey,
+  maxBytes = 256 * 1024,
+  expectedFirmId = null,
+  bucketOverride = null
+) {
+  assertStorageKeyBelongsToFirm(storageKey, expectedFirmId);
   try {
-    const client = getS3Client();
-    const { bucketName } = getStorageConfig();
-    const res = await client.send(
-      new GetObjectCommand({
-        Bucket: bucketName,
-        Key: storageKey,
-        Range: `bytes=0-${maxBytes - 1}`,
-      })
-    );
-    const text = await res.Body.transformToString('utf8');
-    return text;
+    const bucket = bucketOverride || getGcsBucket();
+    const gcsFile = bucket.file(storageKey);
+
+    const chunks = [];
+    await new Promise((resolve, reject) => {
+      const stream = gcsFile.createReadStream({
+        start: 0,
+        end: Math.max(0, maxBytes - 1),
+      });
+      stream.on('data', (chunk) => chunks.push(chunk));
+      stream.on('error', reject);
+      stream.on('end', resolve);
+    });
+
+    return Buffer.concat(chunks).toString('utf8');
   } catch (error) {
     throw normalizeStorageError(error, 'getFileTextPreview');
   }
 }
 
-export async function deleteFile(storageKey) {
-  if (!storageKey) return;
+export async function downloadFileBuffer(
+  storageKey,
+  expectedFirmId = null,
+  bucketOverride = null
+) {
+  assertStorageKeyBelongsToFirm(storageKey, expectedFirmId);
   try {
-    const client = getS3Client();
-    const { bucketName } = getStorageConfig();
-    await client.send(
-      new DeleteObjectCommand({
-        Bucket: bucketName,
-        Key: storageKey,
-      })
-    );
+    const bucket = bucketOverride || getGcsBucket();
+    const gcsFile = bucket.file(storageKey);
+    const [buffer] = await gcsFile.download();
+    return buffer;
+  } catch (error) {
+    throw normalizeStorageError(error, 'downloadFileBuffer');
+  }
+}
+
+export async function deleteFile(storageKey, expectedFirmId = null, bucketOverride = null) {
+  if (!storageKey) return;
+  assertStorageKeyBelongsToFirm(storageKey, expectedFirmId);
+  try {
+    const bucket = bucketOverride || getGcsBucket();
+    await bucket.file(storageKey).delete({ ignoreNotFound: true });
   } catch (error) {
     throw normalizeStorageError(error, 'deleteFile');
   }

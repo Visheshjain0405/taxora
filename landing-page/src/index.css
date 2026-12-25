@@ -1,0 +1,111 @@
+@import "tailwindcss";
+
+/* Pinned storytelling only on screens wide AND tall enough (see src/lib/breakpoints.js). */
+@custom-variant pin (@media (min-width: 1024px) and (min-height: 760px));
+
+/*
+ * Taxora palette: one restrained navy brand colour, cool slate neutrals,
+ * and muted status colours. Overriding Tailwind's scales keeps every
+ * component on the same palette without per-class edits.
+ */
+@theme {
+  --color-blue-50: #f2f5f9;
+  --color-blue-100: #e2e8f1;
+  --color-blue-200: #c5d1e3;
+  --color-blue-300: #9cb0cf;
+  --color-blue-400: #6d87b4;
+  --color-blue-500: #48669b;
+  --color-blue-600: #2f4f85;
+  --color-blue-700: #26416f;
+  --color-blue-800: #1f355b;
+  --color-blue-900: #182a48;
+  --color-blue-950: #0f1c31;
+
+  --color-emerald-50: #eff5f1;
+  --color-emerald-100: #d9e9df;
+  --color-emerald-400: #6aa585;
+  --color-emerald-500: #468566;
+  --color-emerald-600: #346f52;
+  --color-emerald-700: #2a5b43;
+
+  --color-rose-200: #efcfcf;
+  --color-rose-300: #e0a9a9;
+  --color-rose-400: #cf8585;
+
+  --color-slate-950: #0b1424;
+}
+
+@layer base {
+  :root {
+    --font-sans: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+    --font-display: var(--font-sans);
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    html {
+      scroll-behavior: smooth;
+    }
+    *,
+    *::before,
+    *::after {
+      animation-duration: 0.01ms !important;
+      animation-iteration-count: 1 !important;
+      transition-duration: 0.01ms !important;
+    }
+  }
+
+  body {
+    font-family: var(--font-sans);
+    background-color: #ffffff;
+    color: #0f172a;
+  }
+
+  h1,
+  h2,
+  .font-display {
+    font-family: var(--font-display);
+  }
+}
+
+/* Lenis recommended styles */
+html.lenis,
+html.lenis body {
+  height: auto;
+}
+.lenis.lenis-smooth {
+  scroll-behavior: auto !important;
+}
+.lenis.lenis-smooth [data-lenis-prevent] {
+  overscroll-behavior: contain;
+}
+.lenis.lenis-stopped {
+  overflow: hidden;
+}
+
+/* Masked word reveals: each word slides up from behind its own clip box */
+.word-mask {
+  display: inline-block;
+  overflow: hidden;
+  vertical-align: bottom;
+  padding-bottom: 0.12em;
+  margin-bottom: -0.12em;
+}
+.word-mask > span {
+  display: inline-block;
+  will-change: transform;
+}
+
+/* Emphasis inside headlines: brand navy, same font (no gradients). */
+.text-accent {
+  color: var(--color-blue-600);
+}
+
+/*
+ * Headings: Inter semibold with tight tracking. Unlayered on purpose so it
+ * wins over older font-bold / tracking utilities left on some headings.
+ */
+.font-display {
+  font-family: var(--font-sans);
+  font-weight: 600;
+  letter-spacing: -0.025em;
+}

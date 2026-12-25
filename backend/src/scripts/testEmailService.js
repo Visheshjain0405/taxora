@@ -150,6 +150,8 @@ test('Phase 8: Email Service & Automated Client Invitations', async (t) => {
 
   await t.test('3. isSmtpConfigured reflects env state accurately', () => {
     const prev = {
+      RESEND_API_KEY: process.env.RESEND_API_KEY,
+      RESEND_FROM_EMAIL: process.env.RESEND_FROM_EMAIL,
       SMTP_HOST: process.env.SMTP_HOST,
       SMTP_PORT: process.env.SMTP_PORT,
       SMTP_USER: process.env.SMTP_USER,
@@ -157,6 +159,8 @@ test('Phase 8: Email Service & Automated Client Invitations', async (t) => {
       SMTP_FROM_EMAIL: process.env.SMTP_FROM_EMAIL,
     };
     try {
+      delete process.env.RESEND_API_KEY;
+      delete process.env.RESEND_FROM_EMAIL;
       delete process.env.SMTP_HOST;
       delete process.env.SMTP_PORT;
       delete process.env.SMTP_USER;
@@ -317,14 +321,22 @@ test('Phase 8: Email Service & Automated Client Invitations', async (t) => {
     const clientDev = await makeClient('no-smtp-dev');
     const prevEnv = {
       NODE_ENV: process.env.NODE_ENV,
+      RESEND_API_KEY: process.env.RESEND_API_KEY,
+      RESEND_FROM_EMAIL: process.env.RESEND_FROM_EMAIL,
       SMTP_HOST: process.env.SMTP_HOST,
       SMTP_PORT: process.env.SMTP_PORT,
+      SMTP_USER: process.env.SMTP_USER,
+      SMTP_PASS: process.env.SMTP_PASS,
       SMTP_FROM_EMAIL: process.env.SMTP_FROM_EMAIL,
     };
 
     try {
+      delete process.env.RESEND_API_KEY;
+      delete process.env.RESEND_FROM_EMAIL;
       delete process.env.SMTP_HOST;
       delete process.env.SMTP_PORT;
+      delete process.env.SMTP_USER;
+      delete process.env.SMTP_PASS;
       delete process.env.SMTP_FROM_EMAIL;
       process.env.NODE_ENV = 'development';
 

@@ -1,6 +1,7 @@
 import crypto from 'node:crypto';
 
 export const AUTH_COOKIE_NAME = 'taxora_token';
+export const SUPER_ADMIN_COOKIE_NAME = 'taxora_super_admin_token';
 export const CSRF_COOKIE_NAME = 'taxora_csrf';
 
 function getCookieBaseOptions() {
@@ -23,6 +24,22 @@ export function setAuthCookie(res, token) {
 
 export function clearAuthCookie(res) {
   res.clearCookie(AUTH_COOKIE_NAME, {
+    ...getCookieBaseOptions(),
+    httpOnly: true,
+  });
+}
+
+export function setSuperAdminAuthCookie(res, token) {
+  const maxAgeMs = 24 * 60 * 60 * 1000; // 1 day
+  res.cookie(SUPER_ADMIN_COOKIE_NAME, token, {
+    ...getCookieBaseOptions(),
+    httpOnly: true,
+    maxAge: maxAgeMs,
+  });
+}
+
+export function clearSuperAdminAuthCookie(res) {
+  res.clearCookie(SUPER_ADMIN_COOKIE_NAME, {
     ...getCookieBaseOptions(),
     httpOnly: true,
   });

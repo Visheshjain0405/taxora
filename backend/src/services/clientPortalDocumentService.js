@@ -265,6 +265,7 @@ export async function getMyDocumentPreview({ user, documentId, storage = storage
     contentType: doc.contentType,
     expiresInSeconds: expirySeconds,
     disposition: 'inline',
+    expectedFirmId: client.firmId,
   });
 
   await logDocumentActivity({
@@ -325,6 +326,7 @@ export async function getMyDocumentDownload({ user, documentId, storage = storag
     contentType: doc.contentType,
     expiresInSeconds: expirySeconds,
     disposition: 'attachment',
+    expectedFirmId: client.firmId,
   });
 
   await logDocumentActivity({

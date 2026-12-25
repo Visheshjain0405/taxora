@@ -12,7 +12,18 @@ import clientInvitationRoutes from './routes/clientInvitationRoutes.js';
 import clientPortalRoutes from './routes/clientPortalRoutes.js';
 import settingsRoutes from './routes/settingsRoutes.js';
 import documentRequestRoutes from './routes/documentRequestRoutes.js';
+import superAdminAuthRoutes from './routes/superAdminAuthRoutes.js';
+import superAdminDashboardRoutes from './routes/superAdminDashboardRoutes.js';
+import superAdminFirmRoutes from './routes/superAdminFirmRoutes.js';
+import superAdminAnalyticsRoutes from './routes/superAdminAnalyticsRoutes.js';
+import feedbackRoutes from './routes/feedbackRoutes.js';
+import superAdminFeedbackRoutes from './routes/superAdminFeedbackRoutes.js';
+import superAdminEarlyAccessRoutes from './routes/superAdminEarlyAccessRoutes.js';
+import publicRoutes from './routes/publicRoutes.js';
+import aiProcessingRoutes from './routes/aiProcessingRoutes.js';
+import superAdminAiUsageRoutes from './routes/superAdminAiUsageRoutes.js';
 import { startReminderScheduler } from './services/reminderScheduler.js';
+import { recoverInterruptedAiJobs } from './services/aiProcessingService.js';
 import { isOriginAllowed } from './utils/origins.js';
 
 dotenv.config({ path: new URL('../.env', import.meta.url) });
@@ -57,6 +68,16 @@ app.use('/api/client-invitations', clientInvitationRoutes);
 app.use('/api/client-portal', clientPortalRoutes);
 app.use('/api/settings', settingsRoutes);
 app.use('/api/document-requests', documentRequestRoutes);
+app.use('/api/super-admin/auth', superAdminAuthRoutes);
+app.use('/api/super-admin/dashboard', superAdminDashboardRoutes);
+app.use('/api/super-admin/firms', superAdminFirmRoutes);
+app.use('/api/super-admin/analytics', superAdminAnalyticsRoutes);
+app.use('/api/feedback', feedbackRoutes);
+app.use('/api/super-admin/feedback', superAdminFeedbackRoutes);
+app.use('/api/super-admin/early-access', superAdminEarlyAccessRoutes);
+app.use('/api/public', publicRoutes);
+app.use('/api/ai-processing', aiProcessingRoutes);
+app.use('/api/super-admin/ai-usage', superAdminAiUsageRoutes);
 
 // 404 handler
 app.use((_req, res) => {
@@ -104,6 +125,9 @@ async function startServer() {
   try {
     await connectDatabase();
     startReminderScheduler();
+    recoverInterruptedAiJobs({ runAsync: true }).catch((err) => {
+      console.error('[AI Job Recovery Startup Error]', err?.message || err);
+    });
     app.listen(PORT, () => {
       console.log(`Taxora Backend running on http://localhost:${PORT}`);
     });

@@ -1,31 +1,48 @@
 import { User } from '../models/User.js';
 import { Client } from '../models/Client.js';
+import { Firm } from '../models/Firm.js';
 import { signAuthToken } from '../utils/jwt.js';
 import { sanitizeUser } from '../utils/validation.js';
 
-export async function isInitialSetupRequired() {
-  const existingAdmin = await User.exists({ role: 'ADMIN' });
-  return !existingAdmin;
-}
-
-export async function createInitialAdmin({ name, email, password }) {
-  const existingAdmin = await User.exists({ role: 'ADMIN' });
-  if (existingAdmin) {
-    const err = new Error('Initial administrator setup is already completed.');
+async function assertActiveFirmForUser(user) {
+  if (!user?.firmId) {
+    const err = new Error('Your account is missing a valid firm association.');
     err.statusCode = 403;
     throw err;
   }
+  const firm = await Firm.findById(user.firmId).select('_id status').lean();
+  if (!firm) {
+    const err = new Error('Associated firm does not exist.');
+    err.statusCode = 403;
+    throw err;
+  }
+  if (firm.status === 'SUSPENDED') {
+    const err = new Error('Your firm account is currently suspended.');
+    err.statusCode = 403;
+    throw err;
+  }
+  if (firm.status === 'DISABLED') {
+    const err = new Error('Your firm account is disabled.');
+    err.statusCode = 403;
+    throw err;
+  }
+  if (!['ACTIVE', 'TRIAL'].includes(firm.status)) {
+    const err = new Error('Your firm account is not active.');
+    err.statusCode = 403;
+    throw err;
+  }
+}
 
-  const user = await User.create({
-    name: name.trim(),
-    email: email.trim().toLowerCase(),
-    password,
-    role: 'ADMIN',
-    status: 'ACTIVE',
-    accountStatus: 'ACTIVE',
-  });
+export async function isInitialSetupRequired() {
+  return false;
+}
 
-  return sanitizeUser(user);
+export async function createInitialAdmin() {
+  const err = new Error(
+    'Public administrator setup is disabled. New firms must be provisioned by a Super Admin.'
+  );
+  err.statusCode = 403;
+  throw err;
 }
 
 export async function authenticateAdmin({ email, password }) {
@@ -56,6 +73,8 @@ export async function authenticateAdmin({ email, password }) {
     err.statusCode = 403;
     throw err;
   }
+
+  await assertActiveFirmForUser(user);
 
   const now = new Date();
   user.lastLogin = now;
@@ -117,6 +136,8 @@ export async function authenticateClient({ email, password }) {
     err.statusCode = 403;
     throw err;
   }
+
+  await assertActiveFirmForUser(user);
 
   const now = new Date();
   user.lastLogin = now;

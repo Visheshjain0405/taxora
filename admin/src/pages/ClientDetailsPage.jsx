@@ -931,7 +931,7 @@ export function ClientDetailsPage() {
           <p className="text-sm text-slate-600">
             Permanently remove{' '}
             <span className="font-semibold text-slate-900">{deleteFileTarget.fileName}</span> from
-            Backblaze B2 storage?
+            Google Cloud Storage?
           </p>
         )}
       </Modal>

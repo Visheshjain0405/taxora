@@ -45,19 +45,53 @@ export const ACTIVITY_ACTION_TYPES = [
   'MANUAL_REMINDER_SENT',
   'AUTO_REMINDER_SENT',
   'REMINDER_DELIVERY_FAILED',
+  'SUPER_ADMIN_LOGIN',
+  'SUPER_ADMIN_LOGIN_FAILED',
+  'SUPER_ADMIN_LOGOUT',
+  'SUPER_ADMIN_FIRM_CREATED',
+  'SUPER_ADMIN_FIRM_UPDATED',
+  'SUPER_ADMIN_FIRM_STATUS_CHANGED',
+  'SUPER_ADMIN_FIRM_ADMIN_CREATED',
+  'ADMIN_PORTAL_ACTIVATED',
+  'FEEDBACK_CREATED',
+  'FEEDBACK_STATUS_UPDATED',
+  'FEEDBACK_RESPONSE_UPDATED',
+  'EARLY_ACCESS_STATUS_UPDATED',
+  'EARLY_ACCESS_NOTE_UPDATED',
+  'BULK_UPLOAD_BATCH_CREATED',
+  'BULK_UPLOAD_ITEM_FAILED',
+  'BULK_UPLOAD_BATCH_COMPLETED',
+  'AI_PROCESSING_STARTED',
+  'AI_PROCESSING_CANCELLED',
+  'AI_PROCESSING_RETRIED',
+  'AI_PROCESSING_REPROCESSED',
+  'AI_SUGGESTION_REVIEWED',
+  'AI_RESULTS_APPROVED',
 ];
 
 const activityLogSchema = new mongoose.Schema(
   {
+    scope: {
+      type: String,
+      enum: ['FIRM', 'PLATFORM'],
+      default: 'FIRM',
+      index: true,
+    },
     firmId: {
       type: mongoose.Schema.Types.ObjectId,
-      required: true,
+      required: function requireFirmId() {
+        return this.scope !== 'PLATFORM';
+      },
+      default: null,
       index: true,
     },
     userId: {
       type: mongoose.Schema.Types.ObjectId,
       ref: 'User',
-      required: true,
+      required: function requireUserId() {
+        return this.scope !== 'PLATFORM';
+      },
+      default: null,
     },
     userName: {
       type: String,
@@ -136,5 +170,6 @@ activityLogSchema.index({ firmId: 1, actionType: 1, createdAt: -1 });
 activityLogSchema.index({ firmId: 1, userId: 1, createdAt: -1 });
 activityLogSchema.index({ firmId: 1, clientId: 1, createdAt: -1 });
 activityLogSchema.index({ firmId: 1, documentId: 1, createdAt: -1 });
+activityLogSchema.index({ scope: 1, createdAt: -1 });
 
 export const ActivityLog = mongoose.model('ActivityLog', activityLogSchema);

@@ -1,5 +1,6 @@
 import mongoose from 'mongoose';
 import { FirmSettings, DEFAULT_REMINDER_PREFERENCES } from '../models/FirmSettings.js';
+import { Firm } from '../models/Firm.js';
 import { DocumentRequest } from '../models/DocumentRequest.js';
 import { DocumentRequestReminder } from '../models/DocumentRequestReminder.js';
 import { Notification } from '../models/Notification.js';
@@ -508,9 +509,23 @@ export async function runReminderCycle({
   const settingsFilter = { 'reminderPreferences.enabled': true };
   if (firmId) settingsFilter.firmId = firmId;
 
-  const enabledFirms = await FirmSettings.find(settingsFilter)
+  const candidateFirms = await FirmSettings.find(settingsFilter)
     .select('firmId reminderPreferences')
     .lean();
+
+  const candidateFirmIds = candidateFirms.map((f) => f.firmId).filter(Boolean);
+  const activeFirms = candidateFirmIds.length
+    ? await Firm.find({
+        _id: { $in: candidateFirmIds },
+        status: { $in: ['ACTIVE', 'TRIAL'] },
+      })
+        .select('_id')
+        .lean()
+    : [];
+  const activeFirmSet = new Set(activeFirms.map((f) => f._id.toString()));
+  const enabledFirms = candidateFirms.filter((f) =>
+    activeFirmSet.has(f.firmId?.toString())
+  );
 
   const stats = {
     firmsChecked: enabledFirms.length,

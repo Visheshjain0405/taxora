@@ -123,7 +123,7 @@ test('Taxora Phase 5: File Validation, Storage & Upload Flow Verification', asyn
       async uploadFile({ firmId: fId, clientId: cId, documentId: dId, extension }) {
         const key = buildObjectKey({ firmId: fId, clientId: cId, documentId: dId, extension });
         storedObjects.set(key, true);
-        return { storageKey: key, storageProvider: 'BACKBLAZE_B2' };
+        return { storageKey: key, storageProvider: 'GOOGLE_CLOUD_STORAGE' };
       },
       async createDownloadUrl({ storageKey, expiresInSeconds, disposition = 'attachment' }) {
         return {

@@ -7,6 +7,7 @@ import { connectDatabase } from '../config/database.js';
 import { User } from '../models/User.js';
 import { PasswordResetToken } from '../models/PasswordResetToken.js';
 import { ActivityLog } from '../models/ActivityLog.js';
+import { Firm } from '../models/Firm.js';
 import {
   changeUserPassword,
   hashResetToken,
@@ -86,6 +87,13 @@ test('Phase 9: Secure Password Recovery & Password Management', async (t) => {
   const changedPassword = `ChangedPass2!${uniq}`;
   const testEmail = `pwdtest.${uniq}@taxoratest.in`;
   const firmId = new mongoose.Types.ObjectId();
+  await Firm.create({
+    _id: firmId,
+    firmCode: `PWD_${uniq}`,
+    firmName: 'Password Recovery Test Firm',
+    email: `pwdfirm.${uniq}@taxoratest.in`,
+    status: 'ACTIVE',
+  });
 
   const testUser = await User.create({
     name: `Password Test User ${uniq}`,
@@ -101,6 +109,7 @@ test('Phase 9: Secure Password Recovery & Password Management', async (t) => {
     await PasswordResetToken.deleteMany({ userId: testUser._id });
     await ActivityLog.deleteMany({ userId: testUser._id });
     await User.deleteOne({ _id: testUser._id });
+    await Firm.deleteOne({ _id: firmId });
     await mongoose.disconnect();
   });
 

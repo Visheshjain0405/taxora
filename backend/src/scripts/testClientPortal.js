@@ -188,7 +188,7 @@ test('Taxora Phase 7.2: Client Dashboard, My Documents & Isolation', async (t) =
       { _id: docA1Id },
       {
         $set: {
-          storageProvider: 'BACKBLAZE_B2',
+          storageProvider: 'GOOGLE_CLOUD_STORAGE',
           storageKey: `firms/${firmId}/clients/${clientAId}/documents/${docA1Id}/mock.pdf`,
           fileName: 'itr-2026.pdf',
           fileType: 'pdf',
@@ -203,7 +203,7 @@ test('Taxora Phase 7.2: Client Dashboard, My Documents & Isolation', async (t) =
       { _id: docADocxId },
       {
         $set: {
-          storageProvider: 'BACKBLAZE_B2',
+          storageProvider: 'GOOGLE_CLOUD_STORAGE',
           storageKey: `firms/${firmId}/clients/${clientAId}/documents/${docADocxId}/mock.docx`,
           fileName: 'notice.docx',
           fileType: 'docx',

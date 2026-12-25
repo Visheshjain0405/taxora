@@ -134,7 +134,7 @@ export function Header({ onOpenSidebar }) {
         >
           <div className="border-b border-slate-100 px-4 py-2.5">
             <p className="text-xs font-bold text-slate-900">Recent Practice Activity</p>
-            <p className="text-[11px] text-slate-500">Latest mock session events</p>
+            <p className="text-[11px] text-slate-500">Latest practice events</p>
           </div>
           <div className="max-h-64 divide-y divide-slate-100 overflow-y-auto">
             {recentNotifications.map((item) => (

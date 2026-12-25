@@ -2,6 +2,7 @@ import crypto from 'node:crypto';
 import mongoose from 'mongoose';
 import { Client } from '../models/Client.js';
 import { User } from '../models/User.js';
+import { Firm } from '../models/Firm.js';
 import { ClientInvitation } from '../models/ClientInvitation.js';
 import { logClientActivity } from './activityService.js';
 import { isSmtpConfigured, mapSmtpError, sendClientInvitationEmail } from './emailService.js';
@@ -303,14 +304,22 @@ export async function validateClientInvitation(rawToken) {
     throw err;
   }
 
-  const [portalUser, client] = await Promise.all([
-    User.findById(invitation.userId).select('email accountStatus').lean(),
-    Client.findOne({ _id: invitation.clientId, isDeleted: false })
-      .select('fullName companyName clientId status')
+  const [portalUser, client, firm] = await Promise.all([
+    User.findById(invitation.userId).select('email accountStatus firmId').lean(),
+    Client.findOne({ _id: invitation.clientId, firmId: invitation.firmId, isDeleted: false })
+      .select('fullName companyName clientId status firmId')
       .lean(),
+    Firm.findById(invitation.firmId).select('_id status').lean(),
   ]);
 
-  if (!portalUser || portalUser.accountStatus !== 'INVITED' || !client) {
+  if (
+    !portalUser ||
+    portalUser.accountStatus !== 'INVITED' ||
+    portalUser.firmId?.toString() !== invitation.firmId.toString() ||
+    !client ||
+    !firm ||
+    !['ACTIVE', 'TRIAL'].includes(firm.status)
+  ) {
     const err = new Error('This invitation is no longer valid.');
     err.statusCode = 410;
     throw err;
@@ -375,12 +384,20 @@ export async function acceptClientInvitation({ token, password, confirmPassword 
     throw err;
   }
 
-  const [portalUser, client] = await Promise.all([
+  const [portalUser, client, firm] = await Promise.all([
     User.findById(invitation.userId).select('+password'),
-    Client.findOne({ _id: invitation.clientId, isDeleted: false }),
+    Client.findOne({ _id: invitation.clientId, firmId: invitation.firmId, isDeleted: false }),
+    Firm.findById(invitation.firmId).select('_id status').lean(),
   ]);
 
-  if (!portalUser || portalUser.accountStatus !== 'INVITED' || !client) {
+  if (
+    !portalUser ||
+    portalUser.accountStatus !== 'INVITED' ||
+    portalUser.firmId?.toString() !== invitation.firmId.toString() ||
+    !client ||
+    !firm ||
+    !['ACTIVE', 'TRIAL'].includes(firm.status)
+  ) {
     const err = new Error('Account is no longer eligible for activation.');
     err.statusCode = 400;
     throw err;

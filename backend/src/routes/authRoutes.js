@@ -1,6 +1,7 @@
 import { Router } from 'express';
 import rateLimit from 'express-rate-limit';
 import {
+  acceptAdminInviteHandler,
   changePasswordHandler,
   clientLogin,
   forgotPasswordHandler,
@@ -11,6 +12,7 @@ import {
   logout,
   resetPasswordHandler,
   setupAdmin,
+  validateAdminInviteHandler,
   validateResetTokenHandler,
 } from '../controllers/authController.js';
 import { authenticate } from '../middleware/authenticate.js';
@@ -57,6 +59,8 @@ const resetPasswordLimiter = rateLimit({
 router.get('/csrf-token', getCsrfToken);
 router.get('/setup-status', getSetupStatus);
 router.post('/setup', authLimiter, csrfProtection, setupAdmin);
+router.get('/admin-invitations/:token', authLimiter, validateAdminInviteHandler);
+router.post('/admin-invitations/accept', authLimiter, csrfProtection, acceptAdminInviteHandler);
 router.post('/login', authLimiter, csrfProtection, login);
 router.post('/client/login', authLimiter, csrfProtection, clientLogin);
 router.post('/forgot-password', forgotPasswordLimiter, csrfProtection, forgotPasswordHandler);

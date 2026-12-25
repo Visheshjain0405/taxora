@@ -405,6 +405,73 @@ export const sendClientInvitationEmail = async (
   };
 };
 
+export const sendAdminInvitationEmail = async (
+  { to, adminName, activationUrl, expiresInHours = 48, firmName, firmCode },
+  { transporter: customTransporter } = {}
+) => {
+  const sanitizedTo = sanitizeHeaderValue(to);
+  if (!isValidEmail(sanitizedTo)) {
+    const err = new Error('Invalid recipient email address.');
+    err.code = 'INVALID_RECIPIENT_EMAIL';
+    throw err;
+  }
+
+  if (!activationUrl || typeof activationUrl !== 'string' || /[\r\n]/.test(activationUrl)) {
+    const err = new Error('Invalid activation URL.');
+    err.code = 'INVALID_ACTIVATION_URL';
+    throw err;
+  }
+
+  const transporter = customTransporter || createTransporter();
+  const safeName = escapeHtml(adminName || 'Administrator');
+  const safeFirm = escapeHtml(firmName || 'Your CA Firm');
+  const safeCode = escapeHtml(firmCode || '');
+  const safeUrl = escapeHtml(activationUrl);
+
+  const subject = sanitizeHeaderValue(
+    `Activate your Taxora CA Admin account (${firmName || 'Taxora'})`
+  );
+  const html = `
+    <div style="font-family:Inter,Arial,sans-serif;max-width:600px;margin:0 auto;padding:24px;color:#0f172a;">
+      <h2 style="margin:0 0 12px;color:#1d4ed8;">Welcome to Taxora</h2>
+      <p>Hello ${safeName},</p>
+      <p>Your CA firm workspace <strong>${safeFirm}</strong>${safeCode ? ` (${safeCode})` : ''} has been provisioned on Taxora.</p>
+      <p>Please activate your firm administrator account and set your password using the link below (valid for ${expiresInHours} hours):</p>
+      <p style="margin:24px 0;">
+        <a href="${safeUrl}" style="display:inline-block;background:#1d4ed8;color:#ffffff;text-decoration:none;padding:12px 20px;border-radius:8px;font-weight:600;">Activate Admin Account</a>
+      </p>
+      <p style="font-size:12px;color:#64748b;">If you were not expecting this invitation, you can safely ignore this email.</p>
+    </div>
+  `.trim();
+
+  const text = [
+    `Hello ${sanitizeHeaderValue(adminName || 'Administrator')},`,
+    `Your CA firm workspace ${sanitizeHeaderValue(firmName || 'Taxora')} has been provisioned on Taxora.`,
+    `Activate your admin account and set your password (valid for ${expiresInHours} hours): ${activationUrl}`,
+  ].join('\n\n');
+
+  const info = await transporter.sendMail({
+    from: formatFromAddress(),
+    to: sanitizedTo,
+    subject,
+    text,
+    html,
+  });
+
+  logEmailDiagnostic({
+    eventType: 'ADMIN_INVITATION',
+    to: sanitizedTo,
+    serviceFn: 'sendAdminInvitationEmail',
+    status: 'SENT',
+    messageId: info?.messageId,
+  });
+
+  return {
+    sent: true,
+    messageId: info && info.messageId ? String(info.messageId) : null,
+  };
+};
+
 export const buildPasswordResetEmailTemplate = ({
   userName,
   resetUrl,

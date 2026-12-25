@@ -14,6 +14,7 @@ import {
   CheckCircle2,
   Archive as ArchiveIcon,
   FileSearch,
+  Layers,
 } from 'lucide-react';
 import {
   DOCUMENT_CATEGORIES,
@@ -229,14 +230,23 @@ export function DocumentsPage() {
         title="Documents"
         subtitle="Upload, organize, and securely manage client tax and compliance documents."
         actions={
-          <button
-            type="button"
-            onClick={handleOpenNewUpload}
-            className="inline-flex items-center justify-center gap-2 rounded-xl bg-blue-600 px-4 py-2.5 text-sm font-semibold text-white shadow-xs transition hover:bg-blue-700"
-          >
-            <UploadCloud className="h-4 w-4" />
-            + Upload Document
-          </button>
+          <div className="flex flex-wrap items-center gap-2.5">
+            <Link
+              to="/documents/bulk-upload"
+              className="inline-flex items-center justify-center gap-2 rounded-xl border border-slate-200 bg-white px-4 py-2.5 text-sm font-semibold text-slate-700 shadow-xs transition hover:bg-slate-50"
+            >
+              <Layers className="h-4 w-4 text-blue-600" />
+              Bulk Upload
+            </Link>
+            <button
+              type="button"
+              onClick={handleOpenNewUpload}
+              className="inline-flex items-center justify-center gap-2 rounded-xl bg-blue-600 px-4 py-2.5 text-sm font-semibold text-white shadow-xs transition hover:bg-blue-700"
+            >
+              <UploadCloud className="h-4 w-4" />
+              + Upload Document
+            </button>
+          </div>
         }
       />
 
@@ -252,7 +262,7 @@ export function DocumentsPage() {
         <StatCard
           label="Uploaded This Month"
           value={summary.uploadedThisMonth}
-          subtext="Files stored in Backblaze B2"
+          subtext="Files stored in Google Cloud Storage"
           icon={CheckCircle2}
           iconClassName="bg-emerald-50 text-emerald-600"
         />
@@ -597,7 +607,7 @@ export function DocumentsPage() {
           <p className="text-sm text-slate-600">
             Permanently remove{' '}
             <span className="font-semibold text-slate-900">{deleteFileTarget.fileName}</span> from
-            Backblaze B2 storage?
+            Google Cloud Storage?
           </p>
         )}
       </Modal>

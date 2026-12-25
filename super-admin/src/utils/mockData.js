@@ -1,0 +1,205 @@
+/**
+ * Illustrative demo/mock data for Phase 14.1 Super Admin UI Foundation.
+ * Clearly labeled as demo data — not real production or tenant metrics.
+ */
+
+export const MOCK_KPI_STATS = [
+  {
+    id: 'total-firms',
+    label: 'Total CA Firms',
+    value: '48',
+    helper: 'Illustrative demo count',
+    trend: '+6 this month',
+    trendType: 'positive',
+  },
+  {
+    id: 'active-firms',
+    label: 'Active Firms',
+    value: '42',
+    helper: '87.5% active ratio',
+    trend: '+4 vs last month',
+    trendType: 'positive',
+  },
+  {
+    id: 'active-subscriptions',
+    label: 'Active Subscriptions',
+    value: '39',
+    helper: 'Paid & active plans',
+    trend: '3 renewals due',
+    trendType: 'neutral',
+  },
+  {
+    id: 'total-storage',
+    label: 'Total Storage Used',
+    value: '1.42 TB',
+    helper: 'Across 48 demo firms',
+    trend: '71% of 2 TB pool',
+    trendType: 'neutral',
+  },
+  {
+    id: 'monthly-revenue',
+    label: 'Monthly Revenue',
+    value: '₹2,84,500',
+    helper: 'Illustrative MRR',
+    trend: '+12.4% MoM',
+    trendType: 'positive',
+  },
+  {
+    id: 'pending-payments',
+    label: 'Pending Payments',
+    value: '₹34,000',
+    helper: '5 manual invoices',
+    trend: '2 overdue',
+    trendType: 'warning',
+  },
+];
+
+export const MOCK_FIRM_GROWTH = [
+  { month: 'Jul', totalFirms: 24, activeFirms: 21 },
+  { month: 'Aug', totalFirms: 28, activeFirms: 25 },
+  { month: 'Sep', totalFirms: 33, activeFirms: 29 },
+  { month: 'Oct', totalFirms: 37, activeFirms: 33 },
+  { month: 'Nov', totalFirms: 42, activeFirms: 38 },
+  { month: 'Dec', totalFirms: 48, activeFirms: 42 },
+];
+
+export const MOCK_MONTHLY_REVENUE = [
+  { month: 'Jul', revenue: 162000, target: 160000 },
+  { month: 'Aug', revenue: 184000, target: 180000 },
+  { month: 'Sep', revenue: 205000, target: 200000 },
+  { month: 'Oct', revenue: 229000, target: 220000 },
+  { month: 'Nov', revenue: 253000, target: 245000 },
+  { month: 'Dec', revenue: 284500, target: 275000 },
+];
+
+export const MOCK_STORAGE_OVERVIEW = [
+  { tier: 'Enterprise', usedGB: 680, allocatedGB: 1000 },
+  { tier: 'Growth', usedGB: 520, allocatedGB: 700 },
+  { tier: 'Starter', usedGB: 195, allocatedGB: 250 },
+  { tier: 'Trial', usedGB: 59, allocatedGB: 100 },
+];
+
+export const MOCK_FIRMS = [
+  {
+    id: 'FRM-1048',
+    name: 'Mehta & Associates LLP',
+    subscription: 'Enterprise',
+    storageUsedGB: 142.5,
+    storageQuotaGB: 250,
+    status: 'Active',
+    createdAt: '2026-12-10',
+    city: 'Mumbai',
+    contactEmail: 'admin@mehtaca.demo',
+    clientsCount: 318,
+  },
+  {
+    id: 'FRM-1047',
+    name: 'Kulkarni Tax Advisory',
+    subscription: 'Growth',
+    storageUsedGB: 64.2,
+    storageQuotaGB: 100,
+    status: 'Active',
+    createdAt: '2026-12-06',
+    city: 'Pune',
+    contactEmail: 'office@kulkarnitax.demo',
+    clientsCount: 145,
+  },
+  {
+    id: 'FRM-1046',
+    name: 'Singhal Chartered Accountants',
+    subscription: 'Starter',
+    storageUsedGB: 22.8,
+    storageQuotaGB: 25,
+    status: 'Trial',
+    createdAt: '2026-12-02',
+    city: 'Jaipur',
+    contactEmail: 'contact@singhalca.demo',
+    clientsCount: 42,
+  },
+  {
+    id: 'FRM-1045',
+    name: 'Desai & Co. Audit Partners',
+    subscription: 'Enterprise',
+    storageUsedGB: 210.0,
+    storageQuotaGB: 250,
+    status: 'Active',
+    createdAt: '2026-11-24',
+    city: 'Ahmedabad',
+    contactEmail: 'partners@desaiaudit.demo',
+    clientsCount: 412,
+  },
+  {
+    id: 'FRM-1044',
+    name: 'Bhatia Financial Services',
+    subscription: 'Growth',
+    storageUsedGB: 88.4,
+    storageQuotaGB: 100,
+    status: 'Pending',
+    createdAt: '2026-11-18',
+    city: 'Bengaluru',
+    contactEmail: 'billing@bhatiafin.demo',
+    clientsCount: 164,
+  },
+  {
+    id: 'FRM-1043',
+    name: 'Rao & Menon Consultants',
+    subscription: 'Starter',
+    storageUsedGB: 18.1,
+    storageQuotaGB: 25,
+    status: 'Suspended',
+    createdAt: '2026-11-05',
+    city: 'Chennai',
+    contactEmail: 'admin@raomenon.demo',
+    clientsCount: 29,
+  },
+  {
+    id: 'FRM-1042',
+    name: 'Verma Compliance House',
+    subscription: 'Growth',
+    storageUsedGB: 54.6,
+    storageQuotaGB: 100,
+    status: 'Active',
+    createdAt: '2026-10-28',
+    city: 'New Delhi',
+    contactEmail: 'desk@vermacompliance.demo',
+    clientsCount: 121,
+  },
+];
+
+export const MOCK_RECENT_ACTIVITY = [
+  {
+    id: 'act-1',
+    type: 'firm_created',
+    title: 'New firm created',
+    description: 'Mehta & Associates LLP (FRM-1048) onboarded on Enterprise plan.',
+    timestamp: '2 hours ago',
+  },
+  {
+    id: 'act-2',
+    type: 'subscription_renewed',
+    title: 'Subscription renewed',
+    description: 'Desai & Co. Audit Partners renewed Enterprise annual billing.',
+    timestamp: '5 hours ago',
+  },
+  {
+    id: 'act-3',
+    type: 'payment_recorded',
+    title: 'Payment recorded',
+    description: 'Manual NEFT payment of ₹14,500 logged for Kulkarni Tax Advisory.',
+    timestamp: 'Yesterday, 6:15 PM',
+  },
+  {
+    id: 'act-4',
+    type: 'storage_threshold',
+    title: 'Storage threshold reached',
+    description: 'Singhal Chartered Accountants reached 91% of 25 GB Starter quota.',
+    timestamp: '2 days ago',
+  },
+  {
+    id: 'act-5',
+    type: 'firm_suspended',
+    title: 'Firm suspended',
+    description: 'Rao & Menon Consultants (FRM-1043) marked suspended pending renewal.',
+    timestamp: '4 days ago',
+  },
+];

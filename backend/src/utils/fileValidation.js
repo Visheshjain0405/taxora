@@ -4,7 +4,7 @@ import { createReadStream } from 'node:fs';
 import path from 'node:path';
 import { getMaxUploadSizeBytes } from '../config/storage.js';
 
-const EXTENSION_MIME_MAP = {
+export const EXTENSION_MIME_MAP = {
   pdf: 'application/pdf',
   doc: 'application/msword',
   docx: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document',

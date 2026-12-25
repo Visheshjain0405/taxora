@@ -57,7 +57,7 @@ function createMockStorage({ shouldFail = false } = {}) {
         throw err;
       }
       return {
-        storageProvider: 'BACKBLAZE_B2',
+        storageProvider: 'GOOGLE_CLOUD_STORAGE',
         storageKey: `mock/${clientId}/${documentId}.${extension}`,
       };
     },

@@ -85,9 +85,9 @@ export async function logDocumentActivity({
       userRole: user.role,
       action,
       actionType,
-      documentId: document._id,
-      documentRefId: document.documentId,
-      clientId: client?._id || document.clientId,
+      documentId: document?._id || null,
+      documentRefId: document?.documentId || '',
+      clientId: client?._id || document?.clientId || null,
       clientName: client?.fullName || '—',
       details,
     });
@@ -146,7 +146,7 @@ export async function listActivityLogs({ user, query = {} }) {
   const endDate = typeof query.endDate === 'string' ? query.endDate.trim() : '';
 
   const firmObjectId = new mongoose.Types.ObjectId(user.firmId);
-  const filter = { firmId: firmObjectId };
+  const filter = { firmId: firmObjectId, scope: { $ne: 'PLATFORM' } };
 
   if (actionType && actionType !== 'ALL') {
     if (!ACTIVITY_ACTION_TYPES.includes(actionType)) {

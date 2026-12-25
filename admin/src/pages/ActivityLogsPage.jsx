@@ -136,7 +136,7 @@ export function ActivityLogsPage() {
     <div className="space-y-6">
       <PageHeader
         title="Activity & Audit Logs"
-        subtitle="Immutable audit trail of authentication, client updates, and Backblaze B2 document operations."
+        subtitle="Immutable audit trail of authentication, client updates, and Google Cloud Storage document operations."
       />
 
       {/* Summary Cards */}

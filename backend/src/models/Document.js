@@ -79,10 +79,10 @@ const documentSchema = new mongoose.Schema(
       maxlength: [1000, 'Description cannot exceed 1000 characters'],
       default: '',
     },
-    // Phase 5 file metadata & private storage fields
+    // File metadata & private storage fields
     storageProvider: {
       type: String,
-      enum: ['BACKBLAZE_B2', null],
+      enum: ['GOOGLE_CLOUD_STORAGE', null],
       default: null,
     },
     storageKey: {
@@ -149,6 +149,7 @@ const documentSchema = new mongoose.Schema(
 documentSchema.index({ firmId: 1, status: 1, createdAt: -1 });
 documentSchema.index({ firmId: 1, clientId: 1, status: 1, createdAt: -1 });
 documentSchema.index({ firmId: 1, category: 1, financialYear: 1, status: 1 });
+documentSchema.index({ uploadStatus: 1, createdAt: -1 });
 
 documentSchema.pre('validate', async function assignDocumentId(next) {
   if (this.documentId) return next();

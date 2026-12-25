@@ -591,6 +591,7 @@ export async function getDocumentDownloadUrl({ user, id, storage = storageServic
     fileName: doc.fileName,
     contentType: doc.contentType,
     expiresInSeconds: getPresignedUrlExpiry(),
+    expectedFirmId: user.firmId,
   });
 
   await logDocumentActivity({
@@ -672,12 +673,13 @@ export async function getDocumentPreview({ user, id, storage = storageService })
     contentType: doc.contentType,
     expiresInSeconds: getPresignedUrlExpiry(),
     disposition: previewSupported ? 'inline' : 'attachment',
+    expectedFirmId: user.firmId,
   });
 
   let csvRows = null;
   if (ext === 'csv' && typeof storage.getFileTextPreview === 'function') {
     try {
-      const text = await storage.getFileTextPreview(doc.storageKey);
+      const text = await storage.getFileTextPreview(doc.storageKey, 256 * 1024, user.firmId);
       csvRows = parseCsvRows(text, 100);
     } catch {
       csvRows = null;
@@ -729,7 +731,7 @@ export async function deleteDocumentFile({ user, id, storage = storageService })
       DocumentRequestSubmission.exists({ storageKey: doc.storageKey }),
     ]);
     if (!otherDocRef && !submissionRef) {
-      await storage.deleteFile(doc.storageKey);
+      await storage.deleteFile(doc.storageKey, user.firmId);
     }
   }
 

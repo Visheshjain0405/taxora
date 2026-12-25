@@ -1,8 +1,48 @@
 import { useState } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
-import { Eye, EyeOff, Lock, Mail, AlertCircle, CheckCircle2, ArrowRight, ShieldCheck } from 'lucide-react';
+import { ArrowRight, Check, Clock, FileText, Lock, Mail } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
-import { BrandLogo } from '../../components/BrandLogo';
+import {
+  AUTH_BUTTON_CLASS,
+  AuthAlert,
+  AuthHeading,
+  AuthInput,
+  AuthPasswordInput,
+  AuthSplitLayout,
+  PreviewCard,
+  PreviewRow,
+} from '../../components/auth/AuthSplitLayout';
+
+const REQUEST_ROWS = [
+  { name: 'Form 16 from employer', done: true },
+  { name: 'Bank statement · FY 2024-25', done: true },
+  { name: 'Rent receipts', done: false },
+  { name: 'Investment proofs (80C)', done: false },
+];
+
+function ClientPreview() {
+  return (
+    <PreviewCard subtitle="Requested by your CA" title="ITR filing · AY 2025-26" badge="2 of 4 uploaded">
+      {REQUEST_ROWS.map((row, i) => (
+        <PreviewRow key={row.name} index={i}>
+          <FileText className="h-3.5 w-3.5 shrink-0 text-slate-500" strokeWidth={1.75} />
+          <span className="min-w-0 flex-1 truncate text-slate-200">{row.name}</span>
+          {row.done ? (
+            <span className="inline-flex items-center gap-1 rounded bg-emerald-400/10 px-1.5 py-0.5 text-[10px] font-medium text-emerald-300">
+              <Check className="h-3 w-3" strokeWidth={2.5} />
+              Uploaded
+            </span>
+          ) : (
+            <span className="inline-flex items-center gap-1 rounded bg-white/[0.06] px-1.5 py-0.5 text-[10px] font-medium text-slate-300">
+              <Clock className="h-3 w-3" strokeWidth={2.25} />
+              Pending
+            </span>
+          )}
+        </PreviewRow>
+      ))}
+    </PreviewCard>
+  );
+}
 
 export function ClientLoginPage() {
   const { clientLogin } = useAuth();
@@ -14,7 +54,6 @@ export function ClientLoginPage() {
 
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
-  const [showPassword, setShowPassword] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState('');
 
@@ -44,125 +83,73 @@ export function ClientLoginPage() {
   };
 
   return (
-    <div className="flex min-h-screen flex-col justify-center bg-slate-50 px-4 py-12 sm:px-6 lg:px-8">
-      <div className="mx-auto w-full max-w-md">
-        <div className="flex justify-center">
-          <BrandLogo showTagline />
-        </div>
+    <AuthSplitLayout
+      tag="Client portal"
+      eyebrow="For clients of your CA"
+      headline="Share documents with your CA, securely."
+      points={[
+        'See exactly which documents your CA needs',
+        'Upload straight against each request',
+        'View your shared files anytime',
+      ]}
+      preview={<ClientPreview />}
+      footer={['Private to you and your CA firm', 'Expiring secure links']}
+      switchLink={{ prompt: 'CA firm staff?', label: 'Firm sign-in', to: '/login' }}
+    >
+      <AuthHeading title="Sign in to your portal" subtitle="Use the email your CA firm invited you with." />
 
-        <div className="mt-8 rounded-2xl border border-slate-200/90 bg-white p-8 shadow-sm">
-          <div className="mb-6">
-            <div className="mb-2 inline-flex items-center gap-1.5 rounded-full bg-blue-50 px-2.5 py-1 text-[11px] font-semibold text-blue-700">
-              <ShieldCheck className="h-3.5 w-3.5" />
-              Taxora Client Portal
-            </div>
-            <h1 className="font-display text-xl font-bold text-slate-900">
-              Client Portal Sign In
-            </h1>
-            <p className="mt-1 text-sm text-slate-500">
-              Access your financial documents securely using your activated client account.
-            </p>
-          </div>
+      {activatedMsg && <AuthAlert tone="success">{activatedMsg}</AuthAlert>}
+      {error && <AuthAlert>{error}</AuthAlert>}
 
-          {activatedMsg && (
-            <div className="mb-5 flex items-start gap-2.5 rounded-xl border border-emerald-200 bg-emerald-50 p-3.5 text-xs font-medium text-emerald-800">
-              <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-emerald-600" />
-              <span>{activatedMsg}</span>
-            </div>
-          )}
-
-          {error && (
-            <div className="mb-5 flex items-start gap-2.5 rounded-xl border border-rose-200 bg-rose-50 p-3.5 text-xs font-medium text-rose-700">
-              <AlertCircle className="mt-0.5 h-4 w-4 shrink-0 text-rose-600" />
-              <span>{error}</span>
-            </div>
-          )}
-
-          <form onSubmit={handleSubmit} className="space-y-4" noValidate>
-            <div>
-              <label htmlFor="client-email" className="block text-xs font-semibold text-slate-700">
-                Registered Email
-              </label>
-              <div className="relative mt-1">
-                <Mail className="pointer-events-none absolute top-1/2 left-3.5 h-4 w-4 -translate-y-1/2 text-slate-400" />
-                <input
-                  id="client-email"
-                  type="email"
-                  autoComplete="email"
-                  required
-                  value={email}
-                  onChange={(e) => setEmail(e.target.value)}
-                  placeholder="you@company.in"
-                  className="w-full rounded-xl border border-slate-200 bg-slate-50/50 py-2.5 pr-3.5 pl-10 text-sm text-slate-900 placeholder:text-slate-400 focus:border-blue-500 focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-500/20"
-                />
-              </div>
-            </div>
-
-            <div>
-              <div className="flex items-center justify-between">
-                <label
-                  htmlFor="client-password"
-                  className="block text-xs font-semibold text-slate-700"
-                >
-                  Password
-                </label>
-                <Link
-                  to="/forgot-password?portal=client"
-                  className="text-xs font-semibold text-blue-600 hover:underline"
-                >
-                  Forgot Password?
-                </Link>
-              </div>
-              <div className="relative mt-1">
-                <Lock className="pointer-events-none absolute top-1/2 left-3.5 h-4 w-4 -translate-y-1/2 text-slate-400" />
-                <input
-                  id="client-password"
-                  type={showPassword ? 'text' : 'password'}
-                  autoComplete="current-password"
-                  required
-                  value={password}
-                  onChange={(e) => setPassword(e.target.value)}
-                  placeholder="Enter your password"
-                  className="w-full rounded-xl border border-slate-200 bg-slate-50/50 py-2.5 pr-10 pl-10 text-sm text-slate-900 placeholder:text-slate-400 focus:border-blue-500 focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-500/20"
-                />
-                <button
-                  type="button"
-                  onClick={() => setShowPassword((prev) => !prev)}
-                  className="absolute top-1/2 right-3 -translate-y-1/2 rounded-md p-1 text-slate-400 hover:text-slate-700"
-                  aria-label={showPassword ? 'Hide password' : 'Show password'}
-                >
-                  {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
-                </button>
-              </div>
-            </div>
-
-            <button
-              type="submit"
-              disabled={submitting}
-              className="mt-2 inline-flex w-full items-center justify-center gap-2 rounded-xl bg-blue-600 px-4 py-2.5 text-sm font-semibold text-white shadow-xs transition hover:bg-blue-700 disabled:cursor-not-allowed disabled:opacity-60"
+      <form onSubmit={handleSubmit} className="mt-8 space-y-5" noValidate>
+        <AuthInput
+          id="client-email"
+          label="Email"
+          icon={Mail}
+          type="email"
+          autoComplete="email"
+          autoFocus
+          required
+          value={email}
+          onChange={(e) => setEmail(e.target.value)}
+          placeholder="you@example.com"
+        />
+        <AuthPasswordInput
+          id="client-password"
+          label="Password"
+          icon={Lock}
+          autoComplete="current-password"
+          required
+          value={password}
+          onChange={(e) => setPassword(e.target.value)}
+          placeholder="Enter your password"
+          aside={
+            <Link
+              to="/forgot-password?portal=client"
+              className="text-sm font-medium text-blue-700 hover:text-blue-900 hover:underline"
             >
-              {submitting ? (
-                <>
-                  <span className="h-4 w-4 animate-spin rounded-full border-2 border-white border-t-transparent" />
-                  Signing in...
-                </>
-              ) : (
-                <>
-                  Sign In to Portal
-                  <ArrowRight className="h-4 w-4" />
-                </>
-              )}
-            </button>
-          </form>
-
-          <div className="mt-6 border-t border-slate-100 pt-4 text-center text-xs text-slate-500">
-            CA Firm Staff?{' '}
-            <Link to="/login" className="font-semibold text-blue-600 hover:underline">
-              Admin Console Login
+              Forgot password?
             </Link>
-          </div>
-        </div>
-      </div>
-    </div>
+          }
+        />
+        <button type="submit" disabled={submitting} className={AUTH_BUTTON_CLASS}>
+          {submitting ? (
+            <>
+              <span className="h-4 w-4 animate-spin rounded-full border-2 border-white border-t-transparent" />
+              Signing in…
+            </>
+          ) : (
+            <>
+              Sign in
+              <ArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-0.5" />
+            </>
+          )}
+        </button>
+      </form>
+
+      <p className="mt-6 border-t border-slate-100 pt-5 text-center text-sm text-slate-500">
+        Don&apos;t have an account? Ask your CA firm to send you an invitation.
+      </p>
+    </AuthSplitLayout>
   );
 }

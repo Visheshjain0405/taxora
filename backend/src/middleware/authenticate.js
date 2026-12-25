@@ -3,6 +3,7 @@ import { Client } from '../models/Client.js';
 import { verifyAuthToken } from '../utils/jwt.js';
 import { AUTH_COOKIE_NAME, clearAuthCookie } from '../utils/cookies.js';
 import { sanitizeUser } from '../utils/validation.js';
+import { requireActiveFirm } from './requireActiveFirm.js';
 
 export async function authenticate(req, res, next) {
   try {
@@ -72,8 +73,15 @@ export async function authenticate(req, res, next) {
       }
     }
 
+    if (!user.firmId) {
+      return res.status(403).json({
+        success: false,
+        message: 'User account is missing a valid firm association.',
+      });
+    }
+
     req.user = sanitizeUser(user);
-    next();
+    return requireActiveFirm(req, res, next);
   } catch (error) {
     clearAuthCookie(res);
     return res.status(401).json({

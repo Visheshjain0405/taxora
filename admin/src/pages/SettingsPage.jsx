@@ -386,7 +386,7 @@ export function SettingsPage() {
         <div className="rounded-2xl border border-slate-200/90 bg-white p-6 shadow-xs space-y-5">
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div>
-              <h3 className="font-display text-base font-bold text-slate-900">Backblaze B2 Storage</h3>
+              <h3 className="font-display text-base font-bold text-slate-900">Google Cloud Storage</h3>
               <p className="text-xs text-slate-500">
                 Private encrypted document storage usage and bucket connectivity status for your firm.
               </p>

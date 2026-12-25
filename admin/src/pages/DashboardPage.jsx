@@ -155,7 +155,7 @@ export function DashboardPage() {
         <StatCard
           label="Uploaded This Month"
           value={docSummary.uploadedThisMonth ?? docSummary.createdThisMonth}
-          subtext="Files stored in Backblaze B2"
+          subtext="Files stored in Google Cloud Storage"
           icon={FolderPlus}
           iconClassName="bg-amber-50 text-amber-600"
           to="/documents"

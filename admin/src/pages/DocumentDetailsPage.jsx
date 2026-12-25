@@ -275,7 +275,7 @@ export function DocumentDetailsPage() {
           <div>
             <h3 className="font-display text-base font-bold text-slate-900">Attached File</h3>
             <p className="text-xs text-slate-500">
-              Private Backblaze B2 storage with short-lived pre-signed downloads
+              Private Google Cloud Storage with short-lived signed downloads
             </p>
           </div>
           {hasFile ? (

@@ -84,6 +84,7 @@ export function ClientDocumentRequestsPage() {
       await documentRequestService.submitClientFile(requestId, file);
       setUploadSuccess(`File "${file.name}" submitted successfully.`);
       loadRequests();
+      window.dispatchEvent(new Event('taxora:requests-updated'));
     } catch (err) {
       setUploadError(err.message || 'Failed to upload file.');
     } finally {

@@ -37,6 +37,19 @@ export const authService = {
     });
   },
 
+  async getAdminInvitation(token) {
+    return apiClient.get(`/auth/admin-invitations/${encodeURIComponent(token)}`);
+  },
+
+  async acceptAdminInvitation({ token, password, confirmPassword }) {
+    await this.ensureCsrfToken();
+    return apiClient.post('/auth/admin-invitations/accept', {
+      token,
+      password,
+      confirmPassword,
+    });
+  },
+
   async logout() {
     return apiClient.post('/auth/logout');
   },

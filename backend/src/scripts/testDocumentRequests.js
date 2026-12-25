@@ -53,7 +53,7 @@ function createMockStorage({ shouldFail = false } = {}) {
       }
       counter += 1;
       return {
-        storageProvider: 'BACKBLAZE_B2',
+        storageProvider: 'GOOGLE_CLOUD_STORAGE',
         storageKey: `mock-req/${clientId}/${documentId}/${counter}.${extension}`,
       };
     },

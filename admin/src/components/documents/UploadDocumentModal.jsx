@@ -5,6 +5,7 @@ import {
   X,
   FileCheck2,
   RotateCw,
+  Loader2,
 } from 'lucide-react';
 import { Modal } from '../ui/Modal';
 import { FileTypeIcon } from '../ui/FileTypeIcon';
@@ -224,7 +225,7 @@ export function UploadDocumentModal({
         setPendingDocId(targetDocId);
       }
 
-      // Step 2: Upload file to Backblaze B2 via backend
+      // Step 2: Upload file to Google Cloud Storage via backend
       const uploadRes = await documentService.uploadDocumentFile(
         targetDocId,
         selectedFile.file,
@@ -266,7 +267,7 @@ export function UploadDocumentModal({
       subtitle={
         isRetryExisting
           ? `Attach file to "${retryDocument.title}"`
-          : 'Create document record and upload file to private Backblaze B2 storage.'
+          : 'Create document record and upload file to private Google Cloud Storage.'
       }
       footer={
         <>
@@ -284,7 +285,13 @@ export function UploadDocumentModal({
             disabled={uploading}
             className="inline-flex items-center gap-2 rounded-xl bg-blue-600 px-5 py-2 text-sm font-semibold text-white shadow-xs transition hover:bg-blue-700 disabled:cursor-not-allowed disabled:opacity-60"
           >
-            {isRetrying ? <RotateCw className="h-4 w-4" /> : <UploadCloud className="h-4 w-4" />}
+            {uploading ? (
+              <Loader2 className="h-4 w-4 animate-spin" />
+            ) : isRetrying ? (
+              <RotateCw className="h-4 w-4" />
+            ) : (
+              <UploadCloud className="h-4 w-4" />
+            )}
             {uploading
               ? `Uploading (${progress}%)...`
               : isRetrying
@@ -515,7 +522,7 @@ export function UploadDocumentModal({
               {uploading && (
                 <div className="mt-3 space-y-1">
                   <div className="flex justify-between text-[11px] font-semibold text-blue-700">
-                    <span>Uploading to private Backblaze B2 vault...</span>
+                    <span>Uploading to private Google Cloud Storage vault...</span>
                     <span>{progress}%</span>
                   </div>
                   <div className="h-1.5 w-full overflow-hidden rounded-full bg-slate-200">

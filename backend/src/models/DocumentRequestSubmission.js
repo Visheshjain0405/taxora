@@ -67,8 +67,8 @@ const documentRequestSubmissionSchema = new mongoose.Schema(
     },
     storageProvider: {
       type: String,
-      enum: ['BACKBLAZE_B2'],
-      default: 'BACKBLAZE_B2',
+      enum: ['GOOGLE_CLOUD_STORAGE'],
+      default: 'GOOGLE_CLOUD_STORAGE',
     },
     storageKey: {
       type: String,

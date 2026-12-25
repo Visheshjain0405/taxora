@@ -493,6 +493,7 @@ export async function getAdminSubmissionAccess({
     contentType: sub.contentType,
     expiresInSeconds: getPresignedUrlExpiry(),
     disposition,
+    expectedFirmId: sub.firmId,
   });
 
   return {
@@ -1118,6 +1119,7 @@ export async function getClientSubmissionAccess({
     contentType: sub.contentType,
     expiresInSeconds: getPresignedUrlExpiry(),
     disposition,
+    expectedFirmId: sub.firmId,
   });
 
   return {
